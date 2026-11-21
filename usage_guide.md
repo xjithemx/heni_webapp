@@ -184,7 +184,7 @@ Dành cho các chai sữa bếp nấu dư hàng ngày mang theo bán thêm dọc
    - Giá tiền tự động lấy chuẩn theo `Dim_Menu`, không lo nhầm giá.
    - Đơn mới (`HN-xxxxxx`, nhãn **`🥛 Bán thêm`**) xuất hiện ngay trong danh sách bên dưới: Shipper bấm **🚚 Đã giao xong** và **💵 Đã thu tiền** y hệt đơn đặt trước (hoặc tick sẵn **Giao & thu luôn** nếu khách trả tiền ngay tại chỗ).
 4. **Nếu bấm nhầm đơn chưa thu tiền**:
-   - Bấm nút **🗑️ Hủy** ngay trên thẻ đơn bán thêm $\rightarrow$ đơn chuyển thành `Cancelled`, số chai tự động cộng trả lại vào Khay.
+   - Bấm nút **🗑️ Hủy** ngay trên thẻ đơn bán thêm $\rightarrow$ hệ thống **xóa sạch dòng đơn đó** khỏi cả `Orders_Master` và `Fact_Order_Items` (vẫn lưu vết trong `Tracking`), số chai tự động cộng trả lại vào Khay.
 5. **Cuối ngày đối soát**:
    - Nhìn vào 4 ô tổng kết đầu khung: **Đã nhận · Đã bán · Còn lại · Đã thu (Paid)** để bàn giao tiền và chai dư cho Chủ tiệm. *(Lưu ý: Sau khi cập nhật `code.gs`, nhớ **Triển khai Phiên bản mới (New version)** trên Apps Script để kích hoạt).*
 

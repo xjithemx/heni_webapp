@@ -1731,6 +1731,40 @@ function staffSaveExtraIntake(payload) {
       if (targetRow > 0) {
         extraSheet.deleteRow(targetRow);
       }
+      // Đồng bộ dọn sạch các dòng EXTRA_ORDER đã hủy của món này trong ngày trên Orders_Master & Fact_Order_Items
+      const masterSheet = ss.getSheetByName('Orders_Master');
+      const factSheet = ss.getSheetByName('Fact_Order_Items');
+      const deletedOrderIds = {};
+      if (masterSheet) {
+        const mData = masterSheet.getDataRange().getValues();
+        for (let i = mData.length - 1; i >= 1; i--) {
+          const ownerNote = (mData[i][9] || '').toString().trim();
+          if (ownerNote.indexOf('EXTRA_ORDER') === -1) continue;
+          const dIso = normalizeSheetDateIso(mData[i][14]);
+          if (dIso !== todayIso) continue;
+          const statusLower = (mData[i][10] || '').toString().trim().toLowerCase();
+          if (statusLower.indexOf('cancel') === -1 && statusLower.indexOf('hủy') === -1 && statusLower.indexOf('huỷ') === -1) continue;
+
+          let items = [];
+          try { items = JSON.parse(mData[i][6]) || []; } catch (e) { items = []; }
+          const hasSku = items.some(function(it) { return (it.id || '').toString().trim() === skuId; });
+          if (hasSku) {
+            const oId = (mData[i][0] || '').toString().trim();
+            if (oId) deletedOrderIds[oId] = true;
+            masterSheet.deleteRow(i + 1);
+          }
+        }
+      }
+      if (factSheet && Object.keys(deletedOrderIds).length > 0) {
+        const fData = factSheet.getDataRange().getValues();
+        for (let j = fData.length - 1; j >= 1; j--) {
+          const fId = (fData[j][0] || '').toString().trim();
+          if (deletedOrderIds[fId]) {
+            factSheet.deleteRow(j + 1);
+          }
+        }
+      }
+
       logTracking({ action: 'extra_intake_removed', details: `${staff.email} -> ${todayIso} | Xóa khỏi khay: ${menuItem.name}` });
       return {
         success: true,
@@ -1949,18 +1983,18 @@ function staffCancelExtraOrder(payload) {
       return { success: false, message: 'Không tìm thấy đơn ' + orderId };
     }
 
-    masterSheet.getRange(foundRow, 11).setValue('Cancelled');
+    masterSheet.deleteRow(foundRow);
 
     if (factSheet) {
       const fData = factSheet.getDataRange().getValues();
-      for (let j = 1; j < fData.length; j++) {
+      for (let j = fData.length - 1; j >= 1; j--) {
         if ((fData[j][0] || '').toString().trim() === orderId) {
-          factSheet.getRange(j + 1, 9).setValue('ExtraOrder_Cancelled');
+          factSheet.deleteRow(j + 1);
         }
       }
     }
 
-    logTracking({ action: 'extra_order_cancelled', details: `${staff.email} -> ${orderId}` });
+    logTracking({ action: 'extra_order_cancelled', details: `${staff.email} -> ${orderId} (deleted from Master & Fact)` });
     return {
       success: true,
       orderId: orderId,

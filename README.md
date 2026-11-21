@@ -31,6 +31,15 @@
 
 ## 🕒 3. LỊCH SỬ CẬP NHẬT & NÂNG CẤP CHI TIẾT (DETAILED CHANGELOG)
 
+### [v3.0.2] — 2026-11-21: Đồng Bộ Xóa Sạch `Orders_Master` & `Fact_Order_Items` Khi Hủy/Xóa Đơn Khay Sữa Dư
+* **Nguyên nhân**: Khi hủy đơn bán thêm (`staffCancelExtraOrder`) hoặc xóa món khỏi `ExtraOrder_Log`, bản cũ chỉ đổi chữ sang `Cancelled` / `ExtraOrder_Cancelled` chứ không xóa dòng, khiến 2 tab `Orders_Master` và `Fact_Order_Items` vẫn còn dòng rác.
+* **Giải pháp ([`code.gs`](./code.gs) & Google Sheet)**:
+  - Cập nhật `staffCancelExtraOrder()` dùng `deleteRow()` (duyệt từ dưới lên) để xóa hẳn dòng đơn bán thêm chưa thu tiền khỏi cả `Orders_Master` và `Fact_Order_Items` (vẫn giữ audit log trong `Tracking`).
+  - Cập nhật `staffSaveExtraIntake()` khi xóa món khỏi khay (`qtyReceived = 0`, `soldToday = 0`) tự động dọn sạch mọi dòng `EXTRA_ORDER` đã hủy của món đó trong ngày trên cả 2 tab.
+  - Dọn sạch ngay 2 dòng test tồn đọng (`HN-026776`, `HN-056808`) trên Google Sheet thực tế.
+
+---
+
 ### [v3.0.1] — 2026-11-21: Xóa Món Nhập Nhầm Khay Bán Thêm, Bộ Chọn Món `taste-v3` & Hỗ Trợ Ship Giảm 5% Tổng Bill
 * **Xóa món nhập nhầm khỏi Khay Sữa Bán Thêm ([`code.gs`](./code.gs), [`index.html`](./index.html))**:
   - Cập nhật `staffSaveExtraIntake()` hỗ trợ xóa hẳn dòng trong `ExtraOrder_Log` (`deleteRow`) khi `qtyReceived = 0` và chưa bán chai nào (`sold = 0`).
