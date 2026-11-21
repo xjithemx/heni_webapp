@@ -31,6 +31,12 @@
 
 ## 🕒 3. LỊCH SỬ CẬP NHẬT & NÂNG CẤP CHI TIẾT (DETAILED CHANGELOG)
 
+### [v3.0.3] — 2026-11-21: Làm Rõ Điều Kiện Hỗ Trợ Phí Ship 5% (Đơn Trên 3 Chai)
+* **Đồng bộ điều kiện số lượng trên toàn bộ UI, Email & Tài liệu ([`index.html`](./index.html), [`code.gs`](./code.gs), [`prd.md`](./prd.md), [`usage_guide.md`](./usage_guide.md))**:
+  - Bổ sung rõ điều kiện áp dụng hỗ trợ phí ship khu vực khác: **Giảm ngay 5% tổng bill cho đơn trên 3 chai** tại Q.1, 2, 3, 4, 5, Bình Thạnh, Phú Nhuận, Thủ Đức & Đông Hòa, Dĩ An (Bình Dương).
+
+---
+
 ### [v3.0.2] — 2026-11-21: Đồng Bộ Xóa Sạch `Orders_Master` & `Fact_Order_Items` Khi Hủy/Xóa Đơn Khay Sữa Dư
 * **Nguyên nhân**: Khi hủy đơn bán thêm (`staffCancelExtraOrder`) hoặc xóa món khỏi `ExtraOrder_Log`, bản cũ chỉ đổi chữ sang `Cancelled` / `ExtraOrder_Cancelled` chứ không xóa dòng, khiến 2 tab `Orders_Master` và `Fact_Order_Items` vẫn còn dòng rác.
 * **Giải pháp ([`code.gs`](./code.gs) & Google Sheet)**:

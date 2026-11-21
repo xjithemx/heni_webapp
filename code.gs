@@ -636,7 +636,7 @@ function sendOrderEmail(orderData, orderId) {
       </div>
       <div style="padding: 30px;">
         <p style="font-size: 16px;">Chào <b>${orderData.name}</b>,</p>
-        <p style="line-height: 1.6; color: #4b5563;">Cảm ơn bạn đã tin tưởng đặt sữa hạt tại nhà Hení. Đơn hàng của bạn đã được hệ thống ghi nhận. Tiệm sẽ sớm liên hệ lại qua SĐT/Zalo (<b>${orderData.phone}</b>) để thông báo phí giao hàng và chính sách hỗ trợ phí ship (giảm 5% tổng bill cho khu vực giao app) trước khi chốt đơn nhé! Nhắn trực tiếp qua Zalo nhà Hení (<b>0834983524</b>) để được hỗ trợ nhanh và nhận thêm nhiều ưu đãi hấp dẫn hơn.</p>
+        <p style="line-height: 1.6; color: #4b5563;">Cảm ơn bạn đã tin tưởng đặt sữa hạt tại nhà Hení. Đơn hàng của bạn đã được hệ thống ghi nhận. Tiệm sẽ sớm liên hệ lại qua SĐT/Zalo (<b>${orderData.phone}</b>) để thông báo phí giao hàng và chính sách hỗ trợ phí ship (giảm 5% tổng bill cho đơn trên 3 chai tại khu vực giao app) trước khi chốt đơn nhé! Nhắn trực tiếp qua Zalo nhà Hení (<b>0834983524</b>) để được hỗ trợ nhanh và nhận thêm nhiều ưu đãi hấp dẫn hơn.</p>
         
         <h3 style="border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; margin-top: 30px; font-size: 18px;">Chi tiết đơn hàng #${orderId}</h3>
         <ul style="padding-left: 20px; line-height: 1.6;">
