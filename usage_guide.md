@@ -278,8 +278,8 @@ Sau khi code được cập nhật, chủ tiệm làm theo các bước sau đ�
 ## 📘 13. ĐĂNG NHẬP NGẮN GỌN, LƯU DATA KHÁCH BÁN THÊM & KẾT NỐI FANPAGE (`v3.2.0`)
 
 ### 1. Đăng nhập `?view=staff` siêu nhanh không cần gõ email dài
-* Trên tab **`Staff`**, Cột A có thể điền **tên ngắn** (VD: `hhshipper`) hoặc **email** (VD: `ntthien.524@gmail.com`).
-* Khi đăng nhập tại `?view=staff`, bạn chỉ cần gõ **Tên đăng nhập** (`hhshipper`), **Tên hiển thị** (`Hoàng`, `Hiền`), hoặc **Email**, rồi nhập **Mã PIN** (`1806`) là vào được ngay.
+* Trên tab **`Staff`**, Cột A có thể điền **tên ngắn** (VD: `shipper1`) hoặc **email** (VD: `nhanvien@example.com`).
+* Khi đăng nhập tại `?view=staff`, bạn chỉ cần gõ **Tên đăng nhập**, **Tên hiển thị**, hoặc **Email**, rồi nhập **Mã PIN** đã cấu hình là vào được ngay.
 * Cả vai trò **`owner`** lẫn **`Bếp`** đều có toàn quyền Chủ tiệm (bật/tắt lịch nghỉ & đồng bộ bài Facebook).
 * *(Mẹo bảo mật nâng cao)*: Bạn có thể thêm `STAFF_PIN` vào **Script Properties** trong Apps Script để ưu tiên dùng thay cho dòng `staff_pin` trên Sheet.
 

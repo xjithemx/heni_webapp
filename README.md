@@ -33,7 +33,7 @@
 
 ### [v3.2.0] — 2026-11-27: Đăng Nhập Tên Ngắn, CRM Khách Bán Thêm & Hybrid Server Sync Bài Post Facebook
 * **Đăng nhập Nhân sự bằng Tên ngắn / Username / Email & Phân quyền `Owner` / `Bếp` ([`code.gs`](./code.gs), [`index.html`](./index.html))**:
-  - Ô đăng nhập `?view=staff` chuyển sang `type="text"`, cho phép nhập **Tên đăng nhập** (Cột A, VD: `hhshipper`), **Tiền tố trước `@`**, **Email**, hoặc **Tên hiển thị** (Cột D, không dấu/có dấu, VD: `Hiền`, `Hoàng`) + **PIN Fail-Closed** (ưu tiên `STAFF_PIN` từ **Apps Script `ScriptProperties`**, fallback `staff_pin` trong `Dim_Config`).
+  - Ô đăng nhập `?view=staff` chuyển sang `type="text"`, cho phép nhập **Tên đăng nhập** (Cột A, VD: `shipper1`), **Tiền tố trước `@`**, **Email**, hoặc **Tên hiển thị** (Cột D, không dấu/có dấu) + **PIN Fail-Closed** (ưu tiên `STAFF_PIN` từ **Apps Script `ScriptProperties`**, fallback `staff_pin` trong `Dim_Config`).
   - Chuẩn hóa vai trò qua `normalizeStaffRole()`: cả `owner` và `Bếp` đều có toàn quyền Chủ tiệm.
 * **Lưu Data Khách Mua Lẻ (CRM) trên Khay Sữa Bán Thêm ([`code.gs`](./code.gs), [`index.html`](./index.html))**:
   - Bổ sung 2 ô riêng biệt **`👤 Tên khách`** và **`📞 Số điện thoại`** trên từng dòng món bán thêm; `staffCreateExtraOrder()` lưu sạch vào `Orders_Master` (Cột C, D) và `Fact_Order_Items` (Cột F, G) qua `sanitizeSheetCell()`.

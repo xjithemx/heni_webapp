@@ -262,7 +262,7 @@
 ## 8. 🚀 NÂNG CẤP VẬN HÀNH & KẾT NỐI FANPAGE — `v3.2.0`
 
 1. **Đăng nhập Nhân sự Linh hoạt & Phân quyền `Owner` / `Bếp` (`verifyStaffToken`)**:
-   - Form `?view=staff` chuyển sang `type="text"`, cho phép đăng nhập bằng **Tên đăng nhập / Username** (Cột A, VD: `hhshipper`), **Tiền tố trước `@`** (VD: `ntthien.524`), **Email đầy đủ**, hoặc **Tên hiển thị** (Cột D, không phân biệt hoa/thường & dấu, VD: `Hiền`, `Hoàng`), kết hợp bắt buộc **PIN Fail-Closed** (ưu tiên đọc `STAFF_PIN` từ **Apps Script `ScriptProperties`**, fallback về `staff_pin` trong `Dim_Config`).
+   - Form `?view=staff` chuyển sang `type="text"`, cho phép đăng nhập bằng **Tên đăng nhập / Username** (Cột A, VD: `shipper1`), **Tiền tố trước `@`**, **Email đầy đủ**, hoặc **Tên hiển thị** (Cột D, không phân biệt hoa/thường & dấu), kết hợp bắt buộc **PIN Fail-Closed** (ưu tiên đọc `STAFF_PIN` từ **Apps Script `ScriptProperties`**, fallback về `staff_pin` trong `Dim_Config`).
    - Chuẩn hóa vai trò (`normalizeStaffRole`): cả `owner`, `Bếp`, `chủ tiệm`, `admin`, `quản lý` đều được cấp toàn quyền quản trị (`owner`).
 2. **Lưu Data Khách Mua Lẻ (CRM) trên Khay Sữa Bán Thêm (`staffCreateExtraOrder`)**:
    - Giao diện Khay Sữa Bán Thêm tách riêng 2 ô **`👤 Tên khách`** và **`📞 Số điện thoại`** cho từng dòng món bán thêm.
