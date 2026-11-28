@@ -623,10 +623,12 @@
                 <div class="flex-grow border-t border-gray-200"></div>
             </div>
 
-            <!-- Form đăng nhập nhanh bằng Email nhân sự -->
+            <!-- Form đăng nhập nhanh bằng Email & PIN nhân sự -->
             <div class="space-y-3">
                 <input v-model="staffManualEmail" @keyup.enter="doTestEmailLogin" type="email" placeholder="VD: abcxyz@gmail.com"
                     class="w-full bg-brand-bone/50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-green focus:ring-1 focus:ring-brand-green text-center">
+                <input v-model="staffManualPin" @keyup.enter="doTestEmailLogin" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="Mã PIN bảo mật nhân sự"
+                    class="w-full bg-brand-bone/50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-green focus:ring-1 focus:ring-brand-green text-center tracking-widest">
                 <button @click="doTestEmailLogin" :disabled="isStaffLoggingIn"
                     class="w-full py-3 rounded-xl bg-brand-green text-white font-bold text-sm hover:bg-brand-dark transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm">
                     <span v-if="!isStaffLoggingIn">Vào Bàn Giao Hàng</span>
@@ -1254,7 +1256,7 @@
 
                 <div class="p-6">
                     <h3 class="font-bold text-brand-dark mb-3 text-sm uppercase tracking-widest">Hóa đơn chốt tuần</h3>
-                    <input v-model="searchQuery" @keyup.enter="searchOrder" type="text" placeholder="Nhập tên, SĐT hoặc mã đơn (VD: C Ng.., 0379...)"
+                    <input v-model="searchQuery" @keyup.enter="searchOrder" type="text" placeholder="Nhập tên (4+ ký tự), SĐT (6+ số) hoặc mã đơn (HN-123456)"
                         class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-1 focus:ring-brand-green focus:outline-none mb-3">
                     <button @click="searchOrder"
                         class="w-full py-3 bg-brand-green text-white rounded-xl text-sm font-bold shadow-sm mb-6 active:scale-95 transition-transform">Tra
@@ -2235,6 +2237,7 @@
                 const staffUser = ref(null);
                 const staffToken = ref('');
                 const staffManualEmail = ref('');
+                const staffManualPin = ref('');
                 const isStaffLoggingIn = ref(false);
                 const staffLoginError = ref('');
                 const staffSelectedDate = ref(new Date().toISOString().slice(0, 10));
@@ -2450,16 +2453,22 @@
 
                 const doTestEmailLogin = () => {
                     const em = (staffManualEmail.value || '').trim().toLowerCase();
+                    const pin = (staffManualPin.value || '').trim();
                     if (!em || !em.includes('@')) {
                         staffLoginError.value = 'Vui lòng nhập đúng định dạng email nhân viên!';
                         return;
                     }
-                    doStaffLogin(`test_email:${em}`);
+                    if (!pin) {
+                        staffLoginError.value = 'Vui lòng nhập mã PIN bảo mật nhân sự!';
+                        return;
+                    }
+                    doStaffLogin(`test_email:${em}|${pin}`);
                 };
 
                 const doStaffLogout = () => {
                     staffUser.value = null;
                     staffToken.value = '';
+                    staffManualPin.value = '';
                     try {
                         sessionStorage.removeItem('heni_staff_session');
                         sessionStorage.removeItem('heni_staff_token');
@@ -3099,8 +3108,8 @@
 
                 const searchOrder = () => {
                     const q = (searchQuery.value || '').trim();
-                    if (!q) {
-                        searchStatus.value = { error: true, message: 'Vui lòng nhập Tên khách hàng, Số điện thoại hoặc Mã đơn để tra cứu.' };
+                    if (!q || q.length < 4) {
+                        searchStatus.value = { error: true, message: 'Vui lòng nhập tối thiểu 4 ký tự (Tên đầy đủ, SĐT từ 6 số hoặc Mã đơn HN-xxxxxx).' };
                         return;
                     }
                     searchResults.value = [];
@@ -3157,7 +3166,7 @@
                     getImageUrl, handleImageFallback, copyText,
                     // V2.5.0 Additions:
                     activeClosures, getClosureForDate, nextDeliveryClosure, activePreOrderClosure,
-                    isStaffView, openStaffView, closeStaffView, staffUser, staffToken, staffManualEmail,
+                    isStaffView, openStaffView, closeStaffView, staffUser, staffToken, staffManualEmail, staffManualPin,
                     isStaffLoggingIn, staffLoginError, staffSelectedDate, staffDeliveries, isLoadingDeliveries,
                     staffFilter, staffActionError, recentUndoDeliveries, recentUndoSeconds, closureForm,
                     isSavingClosure, doTestEmailLogin, doStaffLogout, loadStaffDeliveries, setStaffDateQuick,

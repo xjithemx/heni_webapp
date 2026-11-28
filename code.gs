@@ -59,6 +59,37 @@ function normalizeSweetness(sweetness, sweetnessCode) {
   return { code: 'normal', label: 'Bình thường', shortLabel: 'Bình thường' };
 }
 
+const INIT_CACHE_KEY = 'heni_init_payload_v1';
+const INIT_CACHE_TTL_SEC = 120;
+
+// Helper: chống Google Sheets Formula Injection (tiền tố =, +, -, @, tab, CR)
+function sanitizeSheetCell(val) {
+  if (val === null || val === undefined) return '';
+  const s = val.toString().trim();
+  if (/^[=+\-@\t\r]/.test(s)) {
+    return "'" + s;
+  }
+  return s;
+}
+
+// Helper: escape HTML chống XSS / Email HTML Injection
+function escapeHtml(val) {
+  if (val === null || val === undefined) return '';
+  return val.toString()
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Helper: xóa cache init khi chủ tiệm thay đổi cấu hình/lịch nghỉ
+function invalidateInitCache() {
+  try {
+    CacheService.getScriptCache().remove(INIT_CACHE_KEY);
+  } catch (e) {}
+}
+
 // Helper: trả về JSON chuẩn cho GitHub Pages fetch API
 function jsonResponse(obj) {
   return ContentService
@@ -71,15 +102,33 @@ function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : '';
 
   if (action === 'init') {
-    logTracking({ action: 'open_app', details: 'User loaded the web app (GitHub CDN)' });
+    try {
+      const cache = CacheService.getScriptCache();
+      const cached = cache.get(INIT_CACHE_KEY);
+      if (cached) {
+        return ContentService
+          .createTextOutput(cached)
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+    } catch (cacheErr) {}
+
+    logTracking({ action: 'open_app', details: 'User loaded the web app (GitHub CDN - cache miss)' });
     const paymentRes = getPaymentInfo(true);
-    return jsonResponse({
+    const payloadStr = JSON.stringify({
       success: true,
       menu: getDynamicMenu(),
       closures: getActiveClosures(),
       payment: paymentRes.success ? paymentRes.data : null,
       config: getAppConfig()
     });
+
+    try {
+      CacheService.getScriptCache().put(INIT_CACHE_KEY, payloadStr, INIT_CACHE_TTL_SEC);
+    } catch (cachePutErr) {}
+
+    return ContentService
+      .createTextOutput(payloadStr)
+      .setMimeType(ContentService.MimeType.JSON);
   }
 
   if (action === 'getClosures') {
@@ -269,8 +318,8 @@ function getActiveClosures() {
   }
 }
 
-// 3c. Lấy Cấu Hình Ứng Dụng & Content Tuần từ tab Dim_Config
-function getAppConfig() {
+// 3c. Lấy Cấu Hình Nội Bộ (Server-only, gồm cả staff_pin & kitchen_emails)
+function getRawDimConfig() {
   try {
     const sheet = SpreadsheetApp.openById(CONFIG.SHEET_ID).getSheetByName('Dim_Config');
     if (!sheet) return {};
@@ -285,6 +334,20 @@ function getAppConfig() {
   } catch (e) {
     return {};
   }
+}
+
+// 3c-pub. Lấy Cấu Hình Ứng Dụng & Content Tuần công khai từ tab Dim_Config (đã lọc key nhạy cảm)
+function getAppConfig() {
+  const raw = getRawDimConfig();
+  const publicConf = {};
+  Object.keys(raw).forEach(function(k) {
+    const kl = k.toLowerCase();
+    if (kl === 'staff_pin' || kl === 'kitchen_emails' || /(pin|secret|token|password|api_key|private)/i.test(kl)) {
+      return;
+    }
+    publicConf[k] = raw[k];
+  });
+  return publicConf;
 }
 
 // 4. Tra cứu đơn hàng theo Tên Khách, SĐT, hoặc Mã Đơn (Bảo mật, Cột J: owner note, K: Status)
@@ -310,8 +373,27 @@ function maskCustomerPhone(phone) {
 
 function searchOrders(rawQuery) {
   try {
+    // Rate-limit chống cào dữ liệu (tối đa 30 lượt/phút)
+    try {
+      const cache = CacheService.getScriptCache();
+      const rlKey = 'heni_search_rl';
+      const curCount = Number(cache.get(rlKey) || '0');
+      if (curCount >= 30) {
+        return { success: false, message: 'Hệ thống đang có nhiều lượt tra cứu, vui lòng thử lại sau ít giây.' };
+      }
+      cache.put(rlKey, String(curCount + 1), 60);
+    } catch (rlErr) {}
+
     const q = (rawQuery || '').toString().trim();
-    if (!q || q.length < 3) return { success: false, message: 'Vui lòng nhập tối thiểu 3 ký tự (Tên, Số điện thoại hoặc Mã đơn).' };
+    if (!q || q.length < 4 || q.length > 80) {
+      return { success: false, message: 'Vui lòng nhập tối thiểu 4 ký tự (Tên đầy đủ, SĐT từ 6 số hoặc Mã đơn HN-xxxxxx).' };
+    }
+
+    const qClean = q.toLowerCase();
+    // Chặn các tiền tố chung chung như "hn-" hoặc "hn" để tránh liệt kê hàng loạt
+    if (/^hn-?$/.test(qClean)) {
+      return { success: false, message: 'Vui lòng nhập đầy đủ mã đơn (VD: HN-123456).' };
+    }
 
     const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
     const sheet = ss.getSheetByName('Orders_Master');
@@ -325,12 +407,17 @@ function searchOrders(rawQuery) {
     if (statusCol < 0) statusCol = 10; // Cột K = index 10
     const ITEMS_COL = 6; // Raw_JSON_Items (cột G)
 
-    const qClean = q.toLowerCase();
     const qNorm = removeAccents(q);
     const qPhone = cleanPhone(q);
+    const isNumericOnly = /^\d+$/.test(q);
+
+    // Nếu người dùng nhập toàn số dưới 6 chữ số (không phải mã đơn 6 số), yêu cầu nhập rõ hơn
+    if (isNumericOnly && q.length < 6) {
+      return { success: false, message: 'Vui lòng nhập tối thiểu 6 chữ số của SĐT hoặc Mã đơn 6 số để bảo mật thông tin.' };
+    }
 
     const orders = [];
-    for (let i = 1; i < data.length; i++) {
+    for (let i = data.length - 1; i >= 1; i--) {
       const row = data[i];
       const orderId = (row[0] || '').toString().trim();
       if (!orderId) continue;
@@ -345,12 +432,14 @@ function searchOrders(rawQuery) {
       const custPhoneClean = cleanPhone(custPhone);
       const custNameNorm = removeAccents(custName);
 
-      // 1. Khớp mã đơn
-      const matchId = qClean && orderId.toLowerCase().indexOf(qClean) !== -1;
-      // 2. Khớp tên khách hàng (không phân biệt hoa thường và dấu tiếng Việt)
-      const matchName = qNorm && custNameNorm.indexOf(qNorm) !== -1;
-      // 3. Khớp số điện thoại (từ 4 số trở lên, khớp chính xác hoặc khớp đuôi)
-      const matchPhone = (qPhone && qPhone.length >= 4 && custPhoneClean) &&
+      // 1. Khớp mã đơn (chính xác hoặc khớp đủ 6 số cuối của mã HN-xxxxxx)
+      const orderIdLower = orderId.toLowerCase();
+      const matchId = (qClean === orderIdLower) ||
+                      (/^\d{6,}$/.test(qClean) && orderIdLower.endsWith(qClean));
+      // 2. Khớp tên khách hàng (từ 4 ký tự không tính khoảng trắng thừa, không phân biệt dấu)
+      const matchName = !isNumericOnly && qNorm.length >= 4 && custNameNorm.indexOf(qNorm) !== -1;
+      // 3. Khớp số điện thoại (từ 6 số trở lên, khớp chính xác hoặc khớp đuôi)
+      const matchPhone = (qPhone && qPhone.length >= 6 && custPhoneClean) &&
                          (custPhoneClean === qPhone || custPhoneClean.endsWith(qPhone));
 
       if (!matchId && !matchName && !matchPhone) continue;
@@ -396,7 +485,7 @@ function searchOrders(rawQuery) {
         status: normalizedStatus
       });
 
-      if (orders.length >= 10) break; // Giới hạn tối đa 10 đơn gần nhất chống cào dữ liệu
+      if (orders.length >= 5) break; // Giới hạn tối đa 5 đơn gần nhất chống cào dữ liệu
     }
 
     if (orders.length === 0) {
@@ -494,8 +583,28 @@ function generateUniqueOrderId(masterSheet) {
   return candidate;
 }
 
-// 5. Ghi Nhận Đơn Đặt Hàng (Chuẩn hóa 15 cột Orders_Master: A..O)
+// 5. Ghi Nhận Đơn Đặt Hàng (Chuẩn hóa 15 cột Orders_Master: A..O, Server-side Pricing & Anti-Injection)
 function processOrder(orderData) {
+  if (!orderData || !Array.isArray(orderData.items) || orderData.items.length === 0) {
+    return { success: false, message: 'Giỏ hàng trống hoặc dữ liệu đơn hàng không hợp lệ.' };
+  }
+
+  const rawName = (orderData.name || '').toString().trim();
+  const rawPhone = (orderData.phone || '').toString().trim();
+  const rawEmail = (orderData.email || '').toString().trim();
+  const rawAddress = (orderData.address || '').toString().trim();
+  const rawNote = (orderData.note || '').toString().trim();
+
+  if (!rawName || rawName.length < 2) {
+    return { success: false, message: 'Vui lòng nhập họ tên người nhận.' };
+  }
+  if (rawPhone.replace(/\D/g, '').length < 9) {
+    return { success: false, message: 'Số điện thoại không hợp lệ (tối thiểu 9 chữ số).' };
+  }
+  if (!rawAddress || rawAddress.length < 3) {
+    return { success: false, message: 'Vui lòng nhập địa chỉ nhận hàng.' };
+  }
+
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
@@ -512,7 +621,7 @@ function processOrder(orderData) {
 
     // Kiểm tra an toàn: nếu đơn chứa món đặt vào ngày quán tạm nghỉ -> từ chối
     const closures = getActiveClosures();
-    if (closures.length > 0 && Array.isArray(orderData.items)) {
+    if (closures.length > 0) {
       for (let item of orderData.items) {
         const dLabel = (item.deliveryDate || '').toString();
         for (let c of closures) {
@@ -526,13 +635,52 @@ function processOrder(orderData) {
       }
     }
 
+    // Server-side Pricing: đối chiếu SKU, trạng thái active & đơn giá chuẩn từ Dim_Menu
+    const menuInfo = getDimMenuSkuMap(ss);
+    let serverTotal = 0;
+    const normalizedItems = [];
+
+    for (let i = 0; i < orderData.items.length; i++) {
+      const item = orderData.items[i] || {};
+      const skuId = (item.id || '').toString().trim();
+      const menuItem = menuInfo.map[skuId];
+      if (!menuItem || !menuItem.active) {
+        return {
+          success: false,
+          message: `Món "${(item.name || skuId || 'không xác định').toString()}" hiện không có trong thực đơn đang mở bán.`
+        };
+      }
+      const qty = parseInt(item.quantity, 10);
+      if (isNaN(qty) || qty < 1 || qty > 100) {
+        return {
+          success: false,
+          message: `Số lượng món "${menuItem.name}" không hợp lệ (1 - 100 chai).`
+        };
+      }
+
+      const unitPrice = Number(menuItem.price) || 0;
+      serverTotal += unitPrice * qty;
+
+      const sw = normalizeSweetness(item.sweetness, item.sweetnessCode);
+      normalizedItems.push({
+        id: menuItem.id,
+        name: menuItem.name,
+        price: unitPrice,
+        quantity: qty,
+        deliveryDate: sanitizeSheetCell(item.deliveryDate || ''),
+        deliveryIso: (item.deliveryIso || '').toString().trim(),
+        sweetness: sw.label,
+        sweetnessCode: sw.code
+      });
+    }
+
     const timestamp = new Date();
     const orderId = generateUniqueOrderId(masterSheet);
 
     // Tính toán ngày giao ISO (cột O) từ món đầu tiên
     let firstDeliveryIso = '';
-    if (orderData.items && orderData.items[0]) {
-      const firstItem = orderData.items[0];
+    if (normalizedItems[0]) {
+      const firstItem = normalizedItems[0];
       if (firstItem.deliveryIso) {
         firstDeliveryIso = firstItem.deliveryIso;
       } else {
@@ -545,16 +693,21 @@ function processOrder(orderData) {
       }
     }
 
-    // Chuẩn hóa độ ngọt cho từng món trước khi ghi DB & gửi email
-    const normalizedItems = (orderData.items || []).map(function(item) {
-      const sw = normalizeSweetness(item.sweetness, item.sweetnessCode);
-      return {
-        ...item,
-        sweetness: sw.label,
-        sweetnessCode: sw.code
-      };
-    });
-    orderData.items = normalizedItems;
+    const safeName = sanitizeSheetCell(rawName);
+    const safePhone = sanitizeSheetCell(rawPhone);
+    const safeEmail = sanitizeSheetCell(rawEmail);
+    const safeAddress = sanitizeSheetCell(rawAddress);
+    const safeNote = sanitizeSheetCell(rawNote);
+
+    const sanitizedOrderData = {
+      name: rawName,
+      phone: rawPhone,
+      email: rawEmail,
+      address: rawAddress,
+      note: rawNote,
+      items: normalizedItems,
+      total: serverTotal
+    };
 
     // Ghi Master đúng 15 cột (A -> O):
     // A: Mã Đơn | B: Timestamp | C: Tên Khách | D: SĐT | E: Email | F: Địa chỉ |
@@ -564,13 +717,13 @@ function processOrder(orderData) {
     masterSheet.appendRow([
       orderId,
       timestamp,
-      orderData.name,
-      orderData.phone,
-      orderData.email,
-      orderData.address,
+      safeName,
+      safePhone,
+      safeEmail,
+      safeAddress,
       itemsJson,
-      orderData.total,
-      orderData.note || '',
+      serverTotal,
+      safeNote,
       '', // J: owner note (để trống chờ chủ tiệm)
       '', // K: Status (để trống chờ thanh toán)
       '', // L: delivery_status (để trống chờ shipper)
@@ -588,8 +741,8 @@ function processOrder(orderData) {
         item.name,
         item.id,
         item.quantity,
-        orderData.name,
-        orderData.phone,
+        safeName,
+        safePhone,
         currentWeek,
         '', // I: Status
         '', // J: Feedback
@@ -600,12 +753,12 @@ function processOrder(orderData) {
       factSheet.getRange(factSheet.getLastRow() + 1, 1, factRows.length, factRows[0].length).setValues(factRows);
     }
 
-    if (orderData.email && orderData.email.includes('@')) {
-      sendOrderEmail(orderData, orderId);
+    if (rawEmail && rawEmail.includes('@')) {
+      sendOrderEmail(sanitizedOrderData, orderId);
     }
 
-    logTracking({ action: 'submit_order_success', details: `Đơn: ${orderId} - Email: ${orderData.email}` });
-    return { success: true, orderId: orderId };
+    logTracking({ action: 'submit_order_success', details: `Đơn: ${orderId} - Total: ${serverTotal}đ` });
+    return { success: true, orderId: orderId, total: serverTotal };
 
   } catch (error) {
     logTracking({ action: 'submit_order_error', details: error.toString() });
@@ -617,14 +770,15 @@ function processOrder(orderData) {
 
 // 6. Gửi Email Xác Nhận Đơn Cho Khách
 function sendOrderEmail(orderData, orderId) {
+  const safeOrderId = escapeHtml(orderId);
   const subject = `[Góc Bếp Nhà Hení] Xác nhận đơn đặt hàng #${orderId}`;
 
   let itemsHtml = orderData.items.map(item => {
     const sw = normalizeSweetness(item.sweetness, item.sweetnessCode);
     const swColor = sw.code === 'none' ? '#b45309' : (sw.code === 'less' ? '#047857' : '#4b5563');
     return `<li style="margin-bottom: 10px;">
-      <b>${item.name}</b> <span style="display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #F9F8F6; border: 1px solid #e5e7eb; color: ${swColor}; font-weight: bold;">Độ ngọt: ${sw.label}</span><br>
-      <span style="color: #666; font-size: 13px;">Giao: ${item.deliveryDate} | Số lượng: ${item.quantity} | Giá: ${(item.price * item.quantity).toLocaleString('vi-VN')}đ</span>
+      <b>${escapeHtml(item.name)}</b> <span style="display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #F9F8F6; border: 1px solid #e5e7eb; color: ${swColor}; font-weight: bold;">Độ ngọt: ${escapeHtml(sw.label)}</span><br>
+      <span style="color: #666; font-size: 13px;">Giao: ${escapeHtml(item.deliveryDate)} | Số lượng: ${Number(item.quantity) || 0} | Giá: ${((Number(item.price) || 0) * (Number(item.quantity) || 0)).toLocaleString('vi-VN')}đ</span>
     </li>`;
   }).join('');
 
@@ -635,22 +789,22 @@ function sendOrderEmail(orderData, orderId) {
         <p style="color: #C49A45; font-style: italic; margin: 8px 0 0 0; font-size: 16px;">~ Đong Đầy Yêu Thương ~</p>
       </div>
       <div style="padding: 30px;">
-        <p style="font-size: 16px;">Chào <b>${orderData.name}</b>,</p>
-        <p style="line-height: 1.6; color: #4b5563;">Cảm ơn bạn đã tin tưởng đặt sữa hạt tại nhà Hení. Đơn hàng của bạn đã được hệ thống ghi nhận. Tiệm sẽ sớm liên hệ lại qua SĐT/Zalo (<b>${orderData.phone}</b>) để thông báo phí giao hàng và chính sách hỗ trợ phí ship (giảm 5% tổng bill cho đơn trên 3 chai tại khu vực giao app) trước khi chốt đơn nhé! Nhắn trực tiếp qua Zalo nhà Hení (<b>0834983524</b>) để được hỗ trợ nhanh và nhận thêm nhiều ưu đãi hấp dẫn hơn.</p>
+        <p style="font-size: 16px;">Chào <b>${escapeHtml(orderData.name)}</b>,</p>
+        <p style="line-height: 1.6; color: #4b5563;">Cảm ơn bạn đã tin tưởng đặt sữa hạt tại nhà Hení. Đơn hàng của bạn đã được hệ thống ghi nhận. Tiệm sẽ sớm liên hệ lại qua SĐT/Zalo (<b>${escapeHtml(orderData.phone)}</b>) để thông báo phí giao hàng và chính sách hỗ trợ phí ship (giảm 5% tổng bill cho đơn trên 3 chai tại khu vực giao app) trước khi chốt đơn nhé! Nhắn trực tiếp qua Zalo nhà Hení (<b>0834983524</b>) để được hỗ trợ nhanh và nhận thêm nhiều ưu đãi hấp dẫn hơn.</p>
         
-        <h3 style="border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; margin-top: 30px; font-size: 18px;">Chi tiết đơn hàng #${orderId}</h3>
+        <h3 style="border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; margin-top: 30px; font-size: 18px;">Chi tiết đơn hàng #${safeOrderId}</h3>
         <ul style="padding-left: 20px; line-height: 1.6;">
           ${itemsHtml}
         </ul>
         
         <div style="background-color: #F9F8F6; padding: 15px; border-radius: 8px; margin-top: 20px;">
-          <p style="font-size: 18px; margin: 0; text-align: right;"><b>Tổng đơn hàng: <span style="color: #4F6B4A;">${orderData.total.toLocaleString('vi-VN')}đ</span></b></p>
+          <p style="font-size: 18px; margin: 0; text-align: right;"><b>Tổng đơn hàng: <span style="color: #4F6B4A;">${(Number(orderData.total) || 0).toLocaleString('vi-VN')}đ</span></b></p>
           <p style="font-size: 13px; margin: 5px 0 0 0; text-align: right; color: #6b7280;">(Chưa bao gồm phí ship nếu có)</p>
         </div>
         
         <hr style="border: none; border-top: 1px dashed #d1d5db; margin: 30px 0;">
-        <p style="margin-bottom: 8px;"><b>📍 Địa chỉ nhận hàng:</b> ${orderData.address}</p>
-        <p style="margin-top: 0;"><b>📝 Lời nhắn:</b> ${orderData.note || 'Không có'}</p>
+        <p style="margin-bottom: 8px;"><b>📍 Địa chỉ nhận hàng:</b> ${escapeHtml(orderData.address)}</p>
+        <p style="margin-top: 0;"><b>📝 Lời nhắn:</b> ${escapeHtml(orderData.note || 'Không có')}</p>
       </div>
       <div style="background-color: #F9F8F6; padding: 20px; text-align: center; font-size: 13px; color: #6b7280; border-top: 1px solid #e5e7eb;">
         <p style="margin: 0;">Sữa nấu mới mỗi ngày - 100% nguyên bản, không chất bảo quản</p>
@@ -684,7 +838,7 @@ function getKitchenRecipientEmails() {
   }
 
   try {
-    const conf = getAppConfig();
+    const conf = getRawDimConfig();
     if (conf.kitchen_emails) {
       conf.kitchen_emails.split(',').forEach(e => {
         const clean = e.trim();
@@ -824,25 +978,25 @@ function sendDailyKitchenReport() {
         : '';
 
       return `<tr style="border-bottom: 1px solid #e5e7eb;">
-        <td style="padding: 10px 12px; font-weight: bold; color: #2C3D29;">${dish}${breakdownHtml}</td>
+        <td style="padding: 10px 12px; font-weight: bold; color: #2C3D29;">${escapeHtml(dish)}${breakdownHtml}</td>
         <td style="padding: 10px 12px; text-align: right; font-weight: bold; color: #4F6B4A; font-size: 16px; vertical-align: top;">${dc.total} chai</td>
       </tr>`;
     }).join('');
 
     if (!dishRowsHtml) {
-      dishRowsHtml = `<tr><td colspan="2" style="padding: 16px; text-align: center; color: #6b7280;">Chưa có đơn đặt trước nào cho ngày ${targetLabelDash}.</td></tr>`;
+      dishRowsHtml = `<tr><td colspan="2" style="padding: 16px; text-align: center; color: #6b7280;">Chưa có đơn đặt trước nào cho ngày ${escapeHtml(targetLabelDash)}.</td></tr>`;
     }
 
     let custRowsHtml = customerDeliveries.map(c => {
       const swBadge = c.sweetnessCode === 'none'
-        ? `<span style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:1px 6px; border-radius:999px; font-size:11px; font-weight:bold;">🥥 ${c.sweetness}</span>`
+        ? `<span style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:1px 6px; border-radius:999px; font-size:11px; font-weight:bold;">🥥 ${escapeHtml(c.sweetness)}</span>`
         : (c.sweetnessCode === 'less'
-          ? `<span style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; padding:1px 6px; border-radius:999px; font-size:11px; font-weight:bold;">🌿 ${c.sweetness}</span>`
-          : `<span style="background:#f3f4f6; color:#4b5563; padding:1px 6px; border-radius:999px; font-size:11px;">🍯 ${c.sweetness}</span>`);
+          ? `<span style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; padding:1px 6px; border-radius:999px; font-size:11px; font-weight:bold;">🌿 ${escapeHtml(c.sweetness)}</span>`
+          : `<span style="background:#f3f4f6; color:#4b5563; padding:1px 6px; border-radius:999px; font-size:11px;">🍯 ${escapeHtml(c.sweetness)}</span>`);
 
       return `<li style="margin-bottom: 10px; line-height: 1.5;">
-        <b>${c.custName}</b> (${c.custPhone}) — <b>${c.qty}x ${c.dishName}</b> ${swBadge}<br>
-        <span style="color: #4b5563; font-size: 13px;">📍 Đ/c: ${c.address || 'Chưa rõ'} ${c.note ? ' | 📝 Ghi chú: <b>' + c.note + '</b>' : ''}</span>
+        <b>${escapeHtml(c.custName)}</b> (${escapeHtml(c.custPhone)}) — <b>${c.qty}x ${escapeHtml(c.dishName)}</b> ${swBadge}<br>
+        <span style="color: #4b5563; font-size: 13px;">📍 Đ/c: ${escapeHtml(c.address || 'Chưa rõ')} ${c.note ? ' | 📝 Ghi chú: <b>' + escapeHtml(c.note) + '</b>' : ''}</span>
       </li>`;
     }).join('');
 
@@ -908,24 +1062,31 @@ function verifyStaffToken(idToken) {
       email = (parts[0] || '').toLowerCase().trim();
       const providedPin = (parts[1] || '').trim();
 
-      // Kiểm tra PIN bảo mật nhân sự (nếu có cấu hình trong Dim_Config key: staff_pin)
+      // Kiểm tra PIN bảo mật nhân sự (BẮT BUỘC Fail-Closed từ Dim_Config key: staff_pin)
+      let requiredPin = '';
       try {
-        const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
-        const confSheet = ss.getSheetByName('Dim_Config');
-        let requiredPin = '';
-        if (confSheet) {
-          const cData = confSheet.getDataRange().getValues();
-          for (let c = 1; c < cData.length; c++) {
-            if ((cData[c][0] || '').toString().trim().toLowerCase() === 'staff_pin') {
-              requiredPin = (cData[c][1] || '').toString().trim();
-              break;
-            }
+        const ssPin = SpreadsheetApp.openById(CONFIG.SHEET_ID);
+        const confSheet = ssPin.getSheetByName('Dim_Config');
+        if (!confSheet) {
+          return { error: 'Hệ thống chưa có tab Dim_Config để xác minh PIN bảo mật.' };
+        }
+        const cData = confSheet.getDataRange().getValues();
+        for (let c = 1; c < cData.length; c++) {
+          if ((cData[c][0] || '').toString().trim().toLowerCase() === 'staff_pin') {
+            requiredPin = (cData[c][1] !== undefined && cData[c][1] !== null ? cData[c][1] : '').toString().trim();
+            break;
           }
         }
-        if (requiredPin && providedPin !== requiredPin) {
-          return { error: 'Mã PIN bảo mật nhân sự không chính xác.' };
-        }
-      } catch (pinErr) {}
+      } catch (pinErr) {
+        return { error: 'Không thể xác minh cấu hình PIN bảo mật. Vui lòng thử lại.' };
+      }
+
+      if (!requiredPin) {
+        return { error: 'Hệ thống chưa cấu hình mã PIN bảo mật (staff_pin trong Dim_Config). Vui lòng liên hệ Chủ tiệm.' };
+      }
+      if (!providedPin || providedPin !== requiredPin) {
+        return { error: 'Mã PIN bảo mật nhân sự không chính xác.' };
+      }
     } else {
       const url = 'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idTokenStr);
       const resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
@@ -1899,7 +2060,7 @@ function staffCreateExtraOrder(payload) {
       'Mua trực tiếp từ Shipper',
       JSON.stringify([itemObj]),
       totalAmount,
-      customerNote,
+      sanitizeSheetCell(customerNote),
       ownerTag,
       markPaidNow ? 'Paid' : '',
       markPaidNow ? 'Đã giao' : '',
@@ -2027,14 +2188,15 @@ function staffSaveClosure(payload) {
     if (!sheet) return { success: false, message: 'Thiếu tab Dim_Closures' };
 
     sheet.appendRow([
-      dateFrom,
-      dateTo,
-      message,
+      sanitizeSheetCell(dateFrom),
+      sanitizeSheetCell(dateTo),
+      sanitizeSheetCell(message),
       staff.email,
       new Date(),
       'TRUE'
     ]);
 
+    invalidateInitCache();
     logTracking({ action: 'owner_add_closure', details: `${staff.email} -> ${dateFrom} to ${dateTo}: ${message}` });
     return { success: true, closures: getActiveClosures() };
   } catch (err) {
@@ -2059,6 +2221,7 @@ function staffDeleteClosure(payload) {
 
     sheet.getRange(rowNum, 6).setValue('FALSE'); // Cột F active = FALSE
 
+    invalidateInitCache();
     logTracking({ action: 'owner_remove_closure', details: `${staff.email} deactivated row ${rowNum}` });
     return { success: true, closures: getActiveClosures() };
   } catch (err) {
@@ -2093,14 +2256,15 @@ function logTracking(data) {
   try {
     const sheet = SpreadsheetApp.openById(CONFIG.SHEET_ID).getSheetByName('Tracking');
     if (sheet) {
-      sheet.appendRow([new Date(), data.action, data.details || '']);
+      sheet.appendRow([new Date(), sanitizeSheetCell(data.action), sanitizeSheetCell(data.details || '')]);
     }
   } catch (e) {}
 }
 
 function clearCacheAndForceAuth() {
+  invalidateInitCache();
   const quota = MailApp.getRemainingDailyQuota();
   DriveApp.getRootFolder();
   UrlFetchApp.fetch(CONFIG.GITHUB_CONFIG_URL, { muteHttpExceptions: true });
-  Logger.log('✅ Đã ép reset quyền thành công! Quota gửi mail còn: ' + quota);
+  Logger.log('✅ Đã ép reset quyền & xóa cache init thành công! Quota gửi mail còn: ' + quota);
 }

@@ -31,6 +31,17 @@
 
 ## 🕒 3. LỊCH SỬ CẬP NHẬT & NÂNG CẤP CHI TIẾT (DETAILED CHANGELOG)
 
+### [v3.1.0] — 2026-11-27: Security Hardening (Fail-Closed PIN, Server-Side Pricing, Cache 120s, Anti-Scraping & Anti-Injection)
+* **Nguyên nhân & Mục tiêu**: Gia cố toàn diện các bề mặt tấn công tiềm ẩn trên Google Apps Script API và kho mã nguồn mà vẫn giữ nguyên 100% giao diện & luồng vận hành Solo-Operator.
+* **Giải pháp Backend & Frontend ([`code.gs`](./code.gs), [`index.html`](./index.html), [`.gitignore`](./.gitignore))**:
+  - **`.gitignore`**: Bổ sung quy tắc loại trừ `.env*`, `*.key`, `*.pem`, `credentials*.json`, `.clasp.json`, `node_modules/`, log và file tạm IDE/OS.
+  - **Khóa PIN Fail-Closed trên `Dim_Config`**: `verifyStaffToken()` bắt buộc kiểm tra `staff_pin` theo cơ chế **fail-closed** (từ chối nếu thiếu tab `Dim_Config`, lỗi đọc hoặc chưa cấu hình `staff_pin`); `getAppConfig()` tách khỏi `getRawDimConfig()` để lọc bỏ toàn bộ key nhạy cảm (`staff_pin`, `kitchen_emails`, `pin/secret/token/password`) khỏi API công khai `init`; [`index.html`](./index.html) bổ sung ô nhập `staffManualPin`.
+  - **Server-Side Pricing trong `processOrder()`**: Đối chiếu từng `skuId` với `Dim_Menu` (`getDimMenuSkuMap`), kiểm tra `active === true`, giới hạn số lượng (`1..100`), ghi đè `name` & `price` từ `Dim_Menu` và tự tính lại `serverTotal` ở phía server.
+  - **Cache 120s cho `action=init`**: Dùng `CacheService.getScriptCache()` lưu JSON `init` trong 120 giây (`heni_init_payload_v1`), tự động xóa cache qua `invalidateInitCache()` khi chủ tiệm bật/tắt lịch nghỉ (`staffSaveClosure`, `staffDeleteClosure`) hoặc chạy `clearCacheAndForceAuth()`.
+  - **Khóa `searchOrders()` & Chống Injection**: Giới hạn tần suất `30 req/phút` qua `CacheService`, yêu cầu tối thiểu 4 ký tự (tên) / 6+ chữ số (SĐT) / khớp chính xác hoặc 6 số cuối `HN-xxxxxx`, chặn tiền tố chung (`hn`, `hn-`), giới hạn tối đa 5 đơn; bổ sung `sanitizeSheetCell()` chống Google Sheets Formula Injection và `escapeHtml()` chống Email HTML Injection trong `sendOrderEmail()` & `sendDailyKitchenReport()`.
+
+---
+
 ### [v3.0.3] — 2026-11-21: Làm Rõ Điều Kiện Hỗ Trợ Phí Ship 5% (Đơn Trên 3 Chai)
 * **Đồng bộ điều kiện số lượng trên toàn bộ UI, Email & Tài liệu ([`index.html`](./index.html), [`code.gs`](./code.gs), [`prd.md`](./prd.md), [`usage_guide.md`](./usage_guide.md))**:
   - Bổ sung rõ điều kiện áp dụng hỗ trợ phí ship khu vực khác: **Giảm ngay 5% tổng bill cho đơn trên 3 chai** tại Q.1, 2, 3, 4, 5, Bình Thạnh, Phú Nhuận, Thủ Đức & Đông Hòa, Dĩ An (Bình Dương).

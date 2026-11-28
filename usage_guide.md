@@ -1,7 +1,7 @@
 # TÀI LIỆU HƯỚNG DẪN VẬN HÀNH & QUẢN TRỊ (USAGE GUIDE) — GÓC BẾP NHÀ HENÍ
 
 > **Dành cho:** Chủ tiệm / Người quản lý bếp & vận hành (Mô hình doanh nghiệp 1 người — Không cần biết lập trình).  
-> **Cập nhật lần cuối:** 2026-11-21  
+> **Cập nhật lần cuối:** 2026-11-27  
 > **Link Web App Chính Thức (GitHub CDN):** [https://xjithemx.github.io/heni_webapp/](https://xjithemx.github.io/heni_webapp/)  
 > **Link Google Sheets Quản Trị:** [Mở Bảng Tính heni_webapp](https://docs.google.com/spreadsheets/d/1sjkxZS37_g-R3JowKI99AkaNTCb_HjhcAgrDAInrgb8/edit)
 
@@ -253,3 +253,23 @@ Sau khi code được cập nhật, chủ tiệm làm theo các bước sau đ�
 5. **Kiểm tra**:
    - Mở cửa sổ Ẩn danh (Incognito) trên trình duyệt, dán link Google Sheets vào $\rightarrow$ Google sẽ yêu cầu đăng nhập và báo không có quyền truy cập (hoàn toàn an toàn!).
    - Mở Web App tại `https://xjithemx.github.io/heni_webapp/` $\rightarrow$ Web App vẫn tải thực đơn, đặt đơn mới và tra cứu đơn hàng nhanh chóng, mượt mà!
+
+---
+
+## 🔐 12. CÀI ĐẶT MÃ PIN BẢO MẬT NHÂN SỰ & CÁC LỚP BẢO VỆ MỚI (`v3.1.0`)
+
+Để bảo vệ tiệm trước các thao tác giả mạo và tăng tốc độ tải trang, hệ thống được bổ sung các lớp bảo vệ tự động sau:
+
+1. **Cài đặt Mã PIN Nhân sự bắt buộc (`staff_pin` trong `Dim_Config`)**:
+   - Mở file Google Sheets **`heni_webapp`**, vào tab **`Dim_Config`**.
+   - Thêm 1 dòng mới:
+     - Cột A (`Key`): **`staff_pin`**
+     - Cột B (`Value`): Nhập mã PIN bí mật tùy chọn (ví dụ: `8686` hoặc 6 chữ số).
+   - **Quan trọng**: Từ bản `v3.1.0`, nếu bạn chưa điền `staff_pin` trong `Dim_Config`, nhân sự/shipper sẽ **không thể đăng nhập** bằng Email + PIN trên `?view=staff` (cơ chế khóa an toàn mặc định). Mã PIN này được ẩn hoàn toàn khỏi giao diện khách hàng.
+2. **Giá bán & Tổng tiền luôn chuẩn xác từ `Dim_Menu`**:
+   - Khi khách đặt hàng, hệ thống tự động lấy lại tên món và giá bán chuẩn từ tab `Dim_Menu` trên Google Sheets để tính tổng tiền, ngăn chặn triệt để trường hợp chỉnh sửa giá trên trình duyệt.
+3. **Tải trang siêu tốc với bộ nhớ đệm 2 phút (Cache 120 giây)**:
+   - Thực đơn, lịch nghỉ và bản tin tuần được lưu đệm 120 giây để khách mở web mượt mà hơn. Khi bạn bật/tắt **Lịch nghỉ quán** trên `?view=staff`, bộ đệm sẽ **tự động xóa ngay lập tức** để khách thấy trạng thái mới mà không cần chờ. *(Nếu bạn sửa giá trực tiếp trên Google Sheets, web sẽ tự cập nhật sau tối đa 2 phút).*
+4. **Tra cứu đơn hàng an toàn hơn**:
+   - Khách hàng cần nhập **tối thiểu 4 ký tự** (với Tên), **từ 6 chữ số trở lên** (với SĐT), hoặc **đúng mã đơn `HN-xxxxxx`** để xem hóa đơn (tối đa 5 đơn gần nhất).
+

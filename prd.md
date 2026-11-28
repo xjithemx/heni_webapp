@@ -1,7 +1,7 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD) — GÓC BẾP NHÀ HENÍ (`heni_webapp`)
 
-> **Phiên bản tài liệu:** v3.0.3  
-> **Cập nhật lần cuối:** 2026-11-21  
+> **Phiên bản tài liệu:** v3.1.0  
+> **Cập nhật lần cuối:** 2026-11-27  
 > **Mô hình vận hành mục tiêu:** Doanh nghiệp 1 người (Solo-Founder / Micro D2C Healthy Kitchen)  
 > **Live Production URL:** [https://xjithemx.github.io/heni_webapp/](https://xjithemx.github.io/heni_webapp/)
 
@@ -234,4 +234,26 @@
   2. **Tạo đơn bán (`staffCreateExtraOrder`)**: Kiểm tra tồn khay (`remaining >= qty`), chống bấm đúp qua `requestId` (`Orders_Master.J = EXTRA_ORDER|<requestId>`), tự tra giá từ `Dim_Menu`, ép ngày giao = hôm nay (`Asia/Ho_Chi_Minh`), sinh mã đơn duy nhất qua `generateUniqueOrderId(masterSheet)`, ghi đồng bộ `Orders_Master` + `Fact_Order_Items` (`Col I = ExtraOrder`) + `Tracking`.
   3. **Hủy đơn nhầm (`staffCancelExtraOrder`)**: Chỉ áp dụng cho đơn `EXTRA_ORDER` chưa thanh toán (`status !== 'Paid'`); đánh dấu `Cancelled` trên `Orders_Master` và `ExtraOrder_Cancelled` trên `Fact_Order_Items` để hoàn chai về khay.
   4. **Cô lập báo cáo & tra cứu**: `sendDailyKitchenReport()` bỏ qua `ExtraOrder` / `ExtraOrder_Cancelled`; `searchOrders()` ẩn đơn `EXTRA_ORDER` trừ khi tra chính xác mã đơn `HN-xxxxxx`; `staffGetDeliveries()` loại bỏ đơn `Cancelled` và trả kèm `extraTray` trong 1 lần gọi.
+
+---
+
+## 7. 🔐 BẢO MẬT & HIỆU NĂNG HỆ THỐNG — `v3.1.0` (SECURITY HARDENING)
+
+1. **Khóa PIN Fail-Closed trên `Dim_Config` (`verifyStaffToken` & `getAppConfig`)**:
+   - Đăng nhập nhanh bằng Email + PIN (`test_email:<email>|<pin>`) áp dụng cơ chế **Fail-Closed**: nếu thiếu tab `Dim_Config`, lỗi đọc Sheet hoặc chưa cấu hình `staff_pin`, hệ thống từ chối truy cập ngay lập tức thay vì cho qua.
+   - API công khai `getAppConfig()` (trả về trong `action=init`) tự động lọc bỏ toàn bộ key nhạy cảm (`staff_pin`, `kitchen_emails`, và các key chứa `pin/secret/token/password/api_key/private`), chỉ giữ lại các key nội dung giao diện công khai.
+   - Giao diện `?view=staff` (`index.html`) bổ sung ô nhập `staffManualPin` (`type="password"`, `inputmode="numeric"`).
+2. **Server-Side Pricing trong `processOrder`**:
+   - Server luôn đối chiếu từng `skuId` với `Dim_Menu` (`getDimMenuSkuMap(ss)`), kiểm tra `active === true`, giới hạn số lượng (`1..100`), ghi đè `name` và `price` chuẩn từ `Dim_Menu` và tự tính lại `serverTotal` thay vì tin dữ liệu giá/tổng tiền từ client.
+3. **Cache 120s cho `action=init` (`CacheService`)**:
+   - Phản hồi JSON của `doGet(action=init)` được lưu vào `CacheService.getScriptCache()` trong **120 giây** (`heni_init_payload_v1`), giảm tải `SpreadsheetApp` và tăng tốc mở trang.
+   - Tự động xóa cache (`invalidateInitCache()`) ngay khi chủ tiệm cập nhật lịch nghỉ (`staffSaveClosure`, `staffDeleteClosure`) hoặc chạy `clearCacheAndForceAuth()`.
+4. **Khóa `searchOrders` & Chống Cào Dữ Liệu (Anti-Scraping)**:
+   - Giới hạn tần suất **30 lượt/phút** qua `CacheService` (`heni_search_rl`).
+   - Yêu cầu tối thiểu **4 ký tự** (với tên), **6+ chữ số** (với SĐT), hoặc khớp chính xác / đủ 6 số cuối của mã đơn `HN-xxxxxx`; chặn các tiền tố chung chung (`hn`, `hn-`); giới hạn tối đa **5 đơn** gần nhất trên mỗi lần tra.
+5. **Chống Injection (Sheets Formula & Email HTML)**:
+   - Hàm `sanitizeSheetCell()` tự động thêm dấu nháy đơn `'` trước các chuỗi bắt đầu bằng `=`, `+`, `-`, `@`, `\t`, `\r` khi ghi vào `Orders_Master`, `Fact_Order_Items`, `Dim_Closures`, `Tracking`.
+   - Hàm `escapeHtml()` mã hóa toàn bộ ký tự HTML đặc biệt trong `sendOrderEmail()` và `sendDailyKitchenReport()`.
+6. **Bảo vệ mã nguồn (`.gitignore`)**:
+   - Bổ sung `.gitignore` loại trừ `.env*`, `*.key`, `*.pem`, `credentials*.json`, `.clasp.json`, `node_modules/`, log và file tạm của hệ điều hành/IDE.
 

@@ -1,0 +1,28 @@
+# Secrets, credentials & environment files
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+service-account*.json
+.clasp.json
+.clasprc.json
+
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+.cache/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
