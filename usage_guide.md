@@ -287,34 +287,8 @@ Sau khi code được cập nhật, chủ tiệm làm theo các bước sau đ�
 * Khi có khách quen mua thêm dọc đường, Shipper chỉ cần điền nhanh vào 2 ô **`👤 Tên khách`** (VD: `Chị Lan 7F`) và **`📞 Số điện thoại`** (nếu có) trước khi bấm **`+ Tạo đơn bán`**.
 * Tên và SĐT được lưu sạch sẽ vào `Orders_Master` và `Fact_Order_Items` để sau này tổng hợp khách hàng thân thiết. Nếu khách vãng lai không kịp hỏi tên, cứ để trống — hệ thống tự ghi `Khách mua lẻ (Bán thêm)`.
 
-### 3. Hướng dẫn kết nối tự động Fanpage bằng **Make.com (Miễn phí, Không cần Meta Developer)**
-
-Thay vì phải tạo ứng dụng trên Facebook Developer, bạn dùng **Make.com** (gói Free 1.000 lượt/tháng) để tự động chép bài mới nhất từ Fanpage sang tab **`Dim_Config`** (4 dòng đã được tạo sẵn: **Dòng 4 `fb_post_text`**, **Dòng 5 `fb_post_image`**, **Dòng 6 `fb_post_url`**, **Dòng 7 `fb_post_time`**).
-
-#### Bước 1: Tạo Scenario mới trên Make.com
-1. Đăng nhập **[Make.com](https://www.make.com/)** (miễn phí bằng tài khoản Google).
-2. Bấm nút tím **+ Create a new scenario** ở góc trên bên phải.
-
-#### Bước 2: Chọn Trigger từ Facebook Pages
-1. Bấm dấu **`+`** ở giữa màn hình $\rightarrow$ tìm **`Facebook Pages`**.
-2. Chọn mục **`Watch Posts`** (Theo dõi bài viết mới).
-3. Bấm **Create a connection** $\rightarrow$ Đăng nhập Facebook và tick chọn Fanpage **Góc Bếp Nhà Hení** $\rightarrow$ chọn **Page** là *Góc Bếp Nhà Hení*, **Limit** để `1` $\rightarrow$ bấm **OK**.
-
-#### Bước 3: Đẩy bài mới vào Google Sheets (`Dim_Config` Dòng 4–7)
-1. Bấm dấu **`+`** nối tiếp bên phải cục Facebook $\rightarrow$ tìm **`Google Sheets`** $\rightarrow$ chọn **`Update a Cell`** (hoặc **`Update a Row`**).
-2. Chọn **Connection** (đăng nhập Google của bạn) $\rightarrow$ chọn file **`heni_webapp`** $\rightarrow$ Sheet **`Dim_Config`**.
-3. Tạo 4 cục **Update a Cell** nối tiếp nhau (hoặc 1 cục **Bulk Update** / 4 bước đơn giản):
-   * **Ô `B4` (`fb_post_text`)**: Kéo thả trường **`Message`** từ Facebook vào.
-   * **Ô `B5` (`fb_post_image`)**: Kéo thả trường **`Full Picture`** (hoặc `Picture`) từ Facebook vào.
-   * **Ô `B6` (`fb_post_url`)**: Kéo thả trường **`Permalink URL`** từ Facebook vào.
-   * **Ô `B7` (`fb_post_time`)**: Kéo thả trường **`Created Time`** (hoặc gõ `formatDate(Created Time; "DD/MM/YYYY HH:mm")`).
-
-#### Bước 4: Bật chạy tự động
-1. Ở góc dưới bên trái, gạt công tắc **Scheduling** sang **ON** (để mặc định mỗi **15 phút** hoặc **30 phút**).
-2. Bấm biểu tượng **Save (💾)** ở thanh dưới cùng.
-3. Từ nay mỗi lần bạn đăng bài lên Fanpage, sau tối đa 15–30 phút Make.com sẽ tự điền vào `Dim_Config` và web tự hiển thị. Nếu muốn lên web **ngay lập tức**, vào `?view=staff` bấm nút **`🔄 Đồng bộ bài FB ngay`** để xóa bộ đệm 120s!
-
-> **Mẹo dự phòng:** Bất cứ lúc nào bạn cũng có thể sửa trực tiếp chữ ở ô **`B4` (`fb_post_text`)** trên `Dim_Config` để đổi nội dung Pop-up ngay lập tức!
+### 3. Kết nối tự động Fanpage Facebook *(Đang tạm hoãn — On Hold)*
+* Tính năng tự động kéo bài viết từ Facebook qua Make.com hiện đang **tạm hoãn** do Make.com bảo trì hệ thống. Pop-up bản tin tuần vẫn hoạt động bình thường qua tab `Dim_Config` (`weekly_title`, `weekly_content`...) hoặc `config.js`.
 
 
 

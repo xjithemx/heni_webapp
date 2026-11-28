@@ -267,10 +267,7 @@
 2. **Lưu Data Khách Mua Lẻ (CRM) trên Khay Sữa Bán Thêm (`staffCreateExtraOrder`)**:
    - Giao diện Khay Sữa Bán Thêm tách riêng 2 ô **`👤 Tên khách`** và **`📞 Số điện thoại`** cho từng dòng món bán thêm.
    - `staffCreateExtraOrder()` lưu sạch vào `Orders_Master` (Cột C, D) và `Fact_Order_Items` (Cột F, G) qua `sanitizeSheetCell()`, giữ nguyên nhãn phân tách `EXTRA_ORDER` ở Cột J / `ExtraOrder` ở Cột I.
-3. **Hybrid Server Sync — Đồng bộ Bài Post Mới Nhất Từ Facebook Page (Make.com & Sheet `Dim_Config`)**:
-   - **Không nhúng Facebook JS SDK** vào `index.html` để giữ nguyên tốc độ mở trang **0.1 giây** và bảo vệ quyền riêng tư khách hàng.
-   - Dữ liệu bài post được đồng bộ tự động qua **Make.com (`Facebook Pages -> Watch Posts` $\rightarrow$ `Google Sheets -> Update a Cell`)** vào 4 dòng cố định trên `Dim_Config` (Dòng 4–7: `fb_post_text`, `fb_post_image`, `fb_post_url`, `fb_post_time`), không cần tạo Meta Developer App hay giữ Token hết hạn. *(Vẫn giữ sẵn `syncLatestFacebookPost()` + `ScriptProperties` làm tùy chọn nâng cao).*
-   - Nút **`🔄 Đồng bộ bài FB ngay`** (`staffSyncFacebookPost`) tự động nhận diện: nếu chưa cấu hình Graph API Token thì lập tức xóa cache 120s (`invalidateInitCache()`) và trả về bài mới nhất từ `Dim_Config`.
-   - Frontend hiển thị đồng bộ ở cả **Pop-up Mở Trang Đầu Tiên** lẫn **Pop-up Nút Facebook** trên thanh Header.
+3. **Kết nối Đồng bộ Bài Post Facebook (Tạm Hold — On Hold)**:
+   - Tạm dừng triển khai kết nối Make.com / Meta Graph API do nền tảng Make.com đang bảo trì hệ thống. Hệ thống giữ nguyên Pop-up `weeklyBanner` và nút Facebook nguyên bản để đảm bảo vận hành ổn định 100%.
 
 
