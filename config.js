@@ -30,6 +30,14 @@ window.HENI_CONFIG = {
     footer: 'Sữa hạt vẫn luôn được nấu tươi mới mỗi ngày và sẽ tiếp tục được nghiên cứu để ra những sản phẩm mới tốt hơn.'
   },
 
+  // 4a. Bài post Facebook mới nhất (tự động đồng bộ từ Dim_Config qua Hybrid Server Sync)
+  LATEST_FB_POST: {
+    text: '',
+    image: '',
+    url: '',
+    time: ''
+  },
+
   // 4b. Thông tin Liên hệ, Mạng xã hội & Thời lượng Pop-up
   SOCIAL_LINKS: {
     facebookUrl: 'https://www.facebook.com/profile.php?id=61595353216988',

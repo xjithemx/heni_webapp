@@ -273,3 +273,49 @@ Sau khi code được cập nhật, chủ tiệm làm theo các bước sau đ�
 4. **Tra cứu đơn hàng an toàn hơn**:
    - Khách hàng cần nhập **tối thiểu 4 ký tự** (với Tên), **từ 6 chữ số trở lên** (với SĐT), hoặc **đúng mã đơn `HN-xxxxxx`** để xem hóa đơn (tối đa 5 đơn gần nhất).
 
+---
+
+## 📘 13. ĐĂNG NHẬP NGẮN GỌN, LƯU DATA KHÁCH BÁN THÊM & KẾT NỐI FANPAGE (`v3.2.0`)
+
+### 1. Đăng nhập `?view=staff` siêu nhanh không cần gõ email dài
+* Trên tab **`Staff`**, Cột A có thể điền **tên ngắn** (VD: `hhshipper`) hoặc **email** (VD: `ntthien.524@gmail.com`).
+* Khi đăng nhập tại `?view=staff`, bạn chỉ cần gõ **Tên đăng nhập** (`hhshipper`), **Tên hiển thị** (`Hoàng`, `Hiền`), hoặc **Email**, rồi nhập **Mã PIN** (`1806`) là vào được ngay.
+* Cả vai trò **`owner`** lẫn **`Bếp`** đều có toàn quyền Chủ tiệm (bật/tắt lịch nghỉ & đồng bộ bài Facebook).
+* *(Mẹo bảo mật nâng cao)*: Bạn có thể thêm `STAFF_PIN` vào **Script Properties** trong Apps Script để ưu tiên dùng thay cho dòng `staff_pin` trên Sheet.
+
+### 2. Lưu Tên & SĐT khách hàng trên Khay Sữa Bán Thêm
+* Khi có khách quen mua thêm dọc đường, Shipper chỉ cần điền nhanh vào 2 ô **`👤 Tên khách`** (VD: `Chị Lan 7F`) và **`📞 Số điện thoại`** (nếu có) trước khi bấm **`+ Tạo đơn bán`**.
+* Tên và SĐT được lưu sạch sẽ vào `Orders_Master` và `Fact_Order_Items` để sau này tổng hợp khách hàng thân thiết. Nếu khách vãng lai không kịp hỏi tên, cứ để trống — hệ thống tự ghi `Khách mua lẻ (Bán thêm)`.
+
+### 3. Hướng dẫn từng bước lấy `FB_PAGE_ID` & `FB_PAGE_TOKEN` (Dành cho người không chuyên)
+
+> **Lưu ý:** Repo GitHub giữ nguyên chế độ **Public** để khách mở web miễn phí. Tuyệt đối **không** dán Token lên GitHub — chỉ dán vào **Script Properties** (Két sắt riêng của Google Apps Script).
+
+#### Bước A: Lấy `FB_PAGE_ID` (Mã số Fanpage)
+1. Mở Fanpage **Góc Bếp Nhà Hení** trên trình duyệt máy tính (đăng nhập bằng nick Facebook đang làm Quản trị viên Page).
+2. Bấm vào tab **Giới thiệu (About)** $\rightarrow$ chọn **Tính minh bạch của Trang (Page transparency)**.
+3. Copy dãy số **ID Trang (Page ID)** (ví dụ: `61595353216988` — chính là dãy số trên link `profile.php?id=...`).
+
+#### Bước B: Lấy `FB_PAGE_TOKEN` (Chìa khóa đọc bài viết của Page)
+1. Truy cập công cụ chính thức của Facebook: **[Graph API Explorer](https://developers.facebook.com/tools/explorer/)** *(nếu lần đầu vào, bấm Bắt đầu / Tạo 1 Ứng dụng trống kiểu "Khác / Other" $\rightarrow$ "Kinh doanh / Business" đặt tên bất kỳ như `HeniSync`)*.
+2. Ở khung bên phải:
+   - Mục **Meta App**: Chọn app bạn vừa tạo (`HeniSync`).
+   - Mục **User or Page (Người dùng hoặc Trang)**: Bấm chọn **Get Page Access Token** (Lấy mã truy cập Trang).
+   - Đăng nhập & tick chọn đúng Fanpage **Góc Bếp Nhà Hení**.
+   - Tại ô **Permissions (Quyền)** bên dưới, đảm bảo có 2 quyền: **`pages_read_engagement`** và **`pages_show_list`** (nếu thiếu thì gõ thêm vào ô Permissions rồi bấm lại **Generate Access Token**).
+3. Copy chuỗi ký tự dài ở ô **Access Token** (bắt đầu bằng `EAA...`).
+   * *(Mẹo để Token dùng lâu dài không hết hạn sau 1 giờ)*: Mở **[Access Token Debugger](https://developers.facebook.com/tools/debug/accesstoken/)**, dán chuỗi `EAA...` vừa copy vào $\rightarrow$ bấm **Debug** $\rightarrow$ kéo xuống dưới cùng bấm nút xanh **Extend Access Token** $\rightarrow$ Copy chuỗi mới.
+
+#### Bước C: Dán vào Két Sắt **Script Properties** trên Google Apps Script
+1. Mở Google Sheets **`heni_webapp`** $\rightarrow$ **Tiện ích mở rộng** $\rightarrow$ **Apps Script**.
+2. Ở thanh menu bên trái, bấm biểu tượng **Bánh răng ⚙️ (Cài đặt dự án / Project Settings)**.
+3. Cuộn xuống mục **Thuộc tính tập lệnh (Script Properties)** $\rightarrow$ bấm **Thêm thuộc tính tập lệnh (Add script property)** và điền 2 dòng:
+   - Property 1: **`FB_PAGE_ID`** | Value: *(dán mã số Page ID ở Bước A)*
+   - Property 2: **`FB_PAGE_TOKEN`** | Value: *(dán chuỗi `EAA...` ở Bước B)*
+4. Bấm **Lưu thuộc tính tập lệnh (Save script properties)**.
+5. Quay lại mục **Trình chỉnh sửa** (`code.gs`), chọn hàm **`setupFacebookSyncTrigger`** ở thanh trên cùng và bấm **Chạy (Run)** 1 lần để tự động kéo bài mới mỗi 30 phút.
+6. Từ nay mỗi khi bạn vừa đăng bài lên Facebook và muốn lên web ngay lập tức: Vào `?view=staff` $\rightarrow$ bấm nút **`🔄 Đồng bộ bài FB ngay`**!
+
+> **Cách dự phòng siêu dễ (Không cần Token Meta):** Nếu chưa muốn tạo Token ở Bước B, bạn chỉ cần mở tab **`Dim_Config`** trên Google Sheets và sửa trực tiếp giá trị ở dòng **`fb_post_text`** (nội dung bài viết) và **`fb_post_url`** (link bài viết) — cả 2 Pop-up trên web cũng tự cập nhật y hệt!
+
+

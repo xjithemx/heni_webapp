@@ -1,6 +1,6 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD) — GÓC BẾP NHÀ HENÍ (`heni_webapp`)
 
-> **Phiên bản tài liệu:** v3.1.0  
+> **Phiên bản tài liệu:** v3.2.0  
 > **Cập nhật lần cuối:** 2026-11-27  
 > **Mô hình vận hành mục tiêu:** Doanh nghiệp 1 người (Solo-Founder / Micro D2C Healthy Kitchen)  
 > **Live Production URL:** [https://xjithemx.github.io/heni_webapp/](https://xjithemx.github.io/heni_webapp/)
@@ -256,4 +256,21 @@
    - Hàm `escapeHtml()` mã hóa toàn bộ ký tự HTML đặc biệt trong `sendOrderEmail()` và `sendDailyKitchenReport()`.
 6. **Bảo vệ mã nguồn (`.gitignore`)**:
    - Bổ sung `.gitignore` loại trừ `.env*`, `*.key`, `*.pem`, `credentials*.json`, `.clasp.json`, `node_modules/`, log và file tạm của hệ điều hành/IDE.
+
+---
+
+## 8. 🚀 NÂNG CẤP VẬN HÀNH & KẾT NỐI FANPAGE — `v3.2.0`
+
+1. **Đăng nhập Nhân sự Linh hoạt & Phân quyền `Owner` / `Bếp` (`verifyStaffToken`)**:
+   - Form `?view=staff` chuyển sang `type="text"`, cho phép đăng nhập bằng **Tên đăng nhập / Username** (Cột A, VD: `hhshipper`), **Tiền tố trước `@`** (VD: `ntthien.524`), **Email đầy đủ**, hoặc **Tên hiển thị** (Cột D, không phân biệt hoa/thường & dấu, VD: `Hiền`, `Hoàng`), kết hợp bắt buộc **PIN Fail-Closed** (ưu tiên đọc `STAFF_PIN` từ **Apps Script `ScriptProperties`**, fallback về `staff_pin` trong `Dim_Config`).
+   - Chuẩn hóa vai trò (`normalizeStaffRole`): cả `owner`, `Bếp`, `chủ tiệm`, `admin`, `quản lý` đều được cấp toàn quyền quản trị (`owner`).
+2. **Lưu Data Khách Mua Lẻ (CRM) trên Khay Sữa Bán Thêm (`staffCreateExtraOrder`)**:
+   - Giao diện Khay Sữa Bán Thêm tách riêng 2 ô **`👤 Tên khách`** và **`📞 Số điện thoại`** cho từng dòng món bán thêm.
+   - `staffCreateExtraOrder()` lưu sạch vào `Orders_Master` (Cột C, D) và `Fact_Order_Items` (Cột F, G) qua `sanitizeSheetCell()`, giữ nguyên nhãn phân tách `EXTRA_ORDER` ở Cột J / `ExtraOrder` ở Cột I.
+3. **Hybrid Server Sync — Đồng bộ Bài Post Mới Nhất Từ Facebook Page**:
+   - **Không nhúng Facebook JS SDK** vào `index.html` để giữ nguyên tốc độ mở trang **0.1 giây** và bảo vệ quyền riêng tư khách hàng.
+   - `FB_PAGE_ID` và `FB_PAGE_TOKEN` được lưu kín trong **Apps Script `ScriptProperties`** (cách ly 100% khỏi Public GitHub Repo).
+   - Hàm `syncLatestFacebookPost()` (gọi thủ công qua nút **`🔄 Đồng bộ bài FB ngay`** của Owner hoặc Trigger nền 30 phút `setupFacebookSyncTrigger()`) kéo bài mới nhất từ Meta Graph API (`v19.0`) ghi vào `Dim_Config` (`fb_post_text`, `fb_post_image`, `fb_post_url`, `fb_post_time`) và xóa cache `init`.
+   - Frontend hiển thị đồng bộ ở cả **Pop-up Mở Trang Đầu Tiên** lẫn **Pop-up Nút Facebook** trên thanh Header.
+
 

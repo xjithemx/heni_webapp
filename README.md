@@ -31,6 +31,19 @@
 
 ## 🕒 3. LỊCH SỬ CẬP NHẬT & NÂNG CẤP CHI TIẾT (DETAILED CHANGELOG)
 
+### [v3.2.0] — 2026-11-27: Đăng Nhập Tên Ngắn, CRM Khách Bán Thêm & Hybrid Server Sync Bài Post Facebook
+* **Đăng nhập Nhân sự bằng Tên ngắn / Username / Email & Phân quyền `Owner` / `Bếp` ([`code.gs`](./code.gs), [`index.html`](./index.html))**:
+  - Ô đăng nhập `?view=staff` chuyển sang `type="text"`, cho phép nhập **Tên đăng nhập** (Cột A, VD: `hhshipper`), **Tiền tố trước `@`**, **Email**, hoặc **Tên hiển thị** (Cột D, không dấu/có dấu, VD: `Hiền`, `Hoàng`) + **PIN Fail-Closed** (ưu tiên `STAFF_PIN` từ **Apps Script `ScriptProperties`**, fallback `staff_pin` trong `Dim_Config`).
+  - Chuẩn hóa vai trò qua `normalizeStaffRole()`: cả `owner` và `Bếp` đều có toàn quyền Chủ tiệm.
+* **Lưu Data Khách Mua Lẻ (CRM) trên Khay Sữa Bán Thêm ([`code.gs`](./code.gs), [`index.html`](./index.html))**:
+  - Bổ sung 2 ô riêng biệt **`👤 Tên khách`** và **`📞 Số điện thoại`** trên từng dòng món bán thêm; `staffCreateExtraOrder()` lưu sạch vào `Orders_Master` (Cột C, D) và `Fact_Order_Items` (Cột F, G) qua `sanitizeSheetCell()`.
+* **Hybrid Server Sync — Đồng bộ Bài Post Mới Nhất Từ Facebook Page ([`code.gs`](./code.gs), [`index.html`](./index.html), [`config.js`](./config.js))**:
+  - Giữ **0% Facebook JS SDK** trên trình duyệt khách (bảo mật riêng tư & giữ nguyên tốc độ mở trang **0.1 giây**).
+  - Bổ sung `syncLatestFacebookPost()`, `staffSyncFacebookPost()`, `setupFacebookSyncTrigger()` đọc `FB_PAGE_ID` & `FB_PAGE_TOKEN` từ **Apps Script `ScriptProperties`** (cách ly hoàn toàn khỏi Public GitHub Repo), ghi kết quả vào `Dim_Config` (`fb_post_text`, `fb_post_image`, `fb_post_url`, `fb_post_time`) và xóa cache `init`.
+  - Hiển thị đồng bộ bài viết mới nhất ở cả **Pop-up Mở Trang Đầu Tiên** lẫn **Pop-up Nút Facebook** trên Header, kèm nút **`🔄 Đồng bộ bài FB ngay`** trong bảng điều khiển Chủ tiệm.
+
+---
+
 ### [v3.1.0] — 2026-11-27: Security Hardening (Fail-Closed PIN, Server-Side Pricing, Cache 120s, Anti-Scraping & Anti-Injection)
 * **Nguyên nhân & Mục tiêu**: Gia cố toàn diện các bề mặt tấn công tiềm ẩn trên Google Apps Script API và kho mã nguồn mà vẫn giữ nguyên 100% giao diện & luồng vận hành Solo-Operator.
 * **Giải pháp Backend & Frontend ([`code.gs`](./code.gs), [`index.html`](./index.html), [`.gitignore`](./.gitignore))**:

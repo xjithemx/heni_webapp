@@ -165,23 +165,32 @@
                     </a>
                     <transition name="popover">
                         <div v-if="activeTooltip === 'facebook'" @mouseenter="cancelCloseTooltip" @mouseleave="scheduleCloseTooltip"
-                            class="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-20 sm:top-full sm:mt-2 sm:w-72 bg-white rounded-2xl shadow-xl border border-brand-green/15 p-4 z-50 text-left">
+                            class="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-20 sm:top-full sm:mt-2 sm:w-80 bg-white rounded-2xl shadow-xl border border-brand-green/15 p-4 z-50 text-left">
                             <div class="flex items-center gap-3 mb-2.5">
                                 <img v-if="storeImages['logo-only']" :src="storeImages['logo-only']" class="w-10 h-10 rounded-full object-cover border border-brand-green/20 shrink-0" alt="Fanpage">
-                                <div>
+                                <div class="min-w-0">
                                     <p class="font-bold text-sm text-brand-dark flex items-center gap-1.5">
-                                        {{ socialLinks.facebookName || 'Góc Bếp Nhà Hení' }}
-                                        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                                        <span class="truncate">{{ socialLinks.facebookName || 'Góc Bếp Nhà Hení' }}</span>
+                                        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0"></span>
                                     </p>
                                     <p class="text-[11px] text-gray-400">Fanpage chính thức</p>
                                 </div>
                             </div>
-                            <p class="text-xs text-gray-600 leading-relaxed mb-3">
+                            <div v-if="latestFbPost && latestFbPost.text" class="mb-3 bg-brand-bone/80 border border-brand-green/15 rounded-xl p-2.5 space-y-2">
+                                <div class="flex items-center justify-between gap-2 text-[10px] font-bold text-blue-700 uppercase tracking-wider">
+                                    <span>📌 Bài viết mới nhất</span>
+                                    <span v-if="latestFbPost.time" class="text-gray-400 font-normal normal-case">{{ latestFbPost.time }}</span>
+                                </div>
+                                <img v-if="latestFbPost.image" :src="latestFbPost.image" @error="$event.target.style.display='none'"
+                                    class="w-full h-28 object-cover rounded-lg border border-gray-200" alt="Bài viết Facebook">
+                                <p class="text-xs text-brand-dark leading-relaxed whitespace-pre-line line-clamp-4">{{ latestFbPost.text }}</p>
+                            </div>
+                            <p v-else class="text-xs text-gray-600 leading-relaxed mb-3">
                                 Theo dõi lịch sữa hạt theo mùa, chia sẻ từ khách hàng & nhắn tin trực tiếp cho bếp.
                             </p>
-                            <a :href="socialLinks.facebookUrl" target="_blank" rel="noopener noreferrer"
+                            <a :href="(latestFbPost && latestFbPost.url) || socialLinks.facebookUrl" target="_blank" rel="noopener noreferrer"
                                 class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
-                                <span>Mở trang Facebook</span>
+                                <span>{{ (latestFbPost && latestFbPost.url) ? 'Đọc bài viết trên Facebook' : 'Mở trang Facebook' }}</span>
                                 <span>↗</span>
                             </a>
                         </div>
@@ -319,9 +328,9 @@
             </div>
         </section>
 
-        <!-- Weekly Banner Pop-up Modal (Tự động tắt sau 3.5 giây, tạm dừng khi rê chuột) -->
+        <!-- Weekly Banner & Latest Facebook Post Pop-up Modal (Tự động tắt sau 3.5 giây, tạm dừng khi rê chuột) -->
         <transition name="popup">
-            <div v-if="showWeeklyPopup && weeklyBanner.enabled && weeklyBanner.title"
+            <div v-if="showWeeklyPopup && ((weeklyBanner.enabled && weeklyBanner.title) || (latestFbPost && latestFbPost.text))"
                 @click.self="closeWeeklyPopup"
                 class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
                 <div @mouseenter="pauseWeeklyPopup" @mouseleave="resumeWeeklyPopup"
@@ -339,12 +348,27 @@
                     </button>
 
                     <div class="p-6 sm:p-7 text-center relative">
-                        <span v-if="weeklyBanner.badge"
-                            class="uppercase tracking-widest text-[11px] font-bold text-brand-gold bg-brand-bone px-3.5 py-1 rounded-full inline-block mb-3">
-                            {{ weeklyBanner.badge }}
-                        </span>
-                        <h2 class="text-2xl font-serif font-bold text-brand-dark mb-3 pr-6 pl-6">{{ weeklyBanner.title }}</h2>
-                        <p class="text-gray-600 leading-relaxed text-sm mb-4" v-html="weeklyBanner.content"></p>
+                        <template v-if="latestFbPost && latestFbPost.text">
+                            <span class="uppercase tracking-widest text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-100 px-3.5 py-1 rounded-full inline-flex items-center gap-1.5 mb-3">
+                                <span>📣 Mới nhất từ Fanpage Hení</span>
+                                <span v-if="latestFbPost.time" class="text-[10px] font-normal text-blue-500">· {{ latestFbPost.time }}</span>
+                            </span>
+                            <h2 class="text-xl sm:text-2xl font-serif font-bold text-brand-dark mb-3 pr-6 pl-6">
+                                {{ weeklyBanner.title || 'Tin mới từ Góc Bếp Nhà Hení' }}
+                            </h2>
+                            <img v-if="latestFbPost.image" :src="latestFbPost.image" @error="$event.target.style.display='none'"
+                                class="w-full max-h-44 object-cover rounded-2xl border border-gray-100 mb-3" alt="Bài viết mới nhất">
+                            <p class="text-gray-700 leading-relaxed text-sm mb-4 whitespace-pre-line line-clamp-6 text-left bg-brand-bone/60 p-3.5 rounded-2xl border border-gray-100">{{ latestFbPost.text }}</p>
+                        </template>
+                        <template v-else>
+                            <span v-if="weeklyBanner.badge"
+                                class="uppercase tracking-widest text-[11px] font-bold text-brand-gold bg-brand-bone px-3.5 py-1 rounded-full inline-block mb-3">
+                                {{ weeklyBanner.badge }}
+                            </span>
+                            <h2 class="text-2xl font-serif font-bold text-brand-dark mb-3 pr-6 pl-6">{{ weeklyBanner.title }}</h2>
+                            <p class="text-gray-600 leading-relaxed text-sm mb-4" v-html="weeklyBanner.content"></p>
+                        </template>
+
                         <div v-if="weeklyBanner.footer"
                             class="inline-flex items-center gap-2 text-xs font-semibold text-brand-green bg-brand-green/10 px-4 py-2 rounded-xl mb-5">
                             <span>💌</span>
@@ -356,9 +380,9 @@
                                 class="flex-1 py-2.5 px-4 rounded-xl bg-brand-green text-white font-bold text-xs hover:bg-brand-dark transition-colors">
                                 Đặt sữa ngay
                             </button>
-                            <a :href="socialLinks.facebookUrl" target="_blank" rel="noopener noreferrer"
+                            <a :href="(latestFbPost && latestFbPost.url) || socialLinks.facebookUrl" target="_blank" rel="noopener noreferrer"
                                 class="py-2.5 px-4 rounded-xl bg-brand-bone text-brand-dark font-semibold text-xs hover:bg-gray-200 transition-colors">
-                                Facebook ↗
+                                {{ (latestFbPost && latestFbPost.url) ? 'Xem bài viết ↗' : 'Facebook ↗' }}
                             </a>
                         </div>
                         <p class="text-[10px] text-gray-400 mt-2.5">
@@ -619,13 +643,13 @@
 
             <div class="relative flex py-2 items-center">
                 <div class="flex-grow border-t border-gray-200"></div>
-                <span class="flex-shrink mx-4 text-xs uppercase tracking-wider text-gray-400 font-semibold">Hoặc xác thực email</span>
+                <span class="flex-shrink mx-4 text-xs uppercase tracking-wider text-gray-400 font-semibold">Hoặc đăng nhập nhanh</span>
                 <div class="flex-grow border-t border-gray-200"></div>
             </div>
 
-            <!-- Form đăng nhập nhanh bằng Email & PIN nhân sự -->
+            <!-- Form đăng nhập nhanh bằng Tên đăng nhập / Email & PIN nhân sự -->
             <div class="space-y-3">
-                <input v-model="staffManualEmail" @keyup.enter="doTestEmailLogin" type="email" placeholder="VD: abcxyz@gmail.com"
+                <input v-model="staffManualEmail" @keyup.enter="doTestEmailLogin" type="text" autocapitalize="none" autocomplete="username" placeholder="Tên đăng nhập, Tên hoặc Email (VD: hhshipper, Hiền...)"
                     class="w-full bg-brand-bone/50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-green focus:ring-1 focus:ring-brand-green text-center">
                 <input v-model="staffManualPin" @keyup.enter="doTestEmailLogin" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="Mã PIN bảo mật nhân sự"
                     class="w-full bg-brand-bone/50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-green focus:ring-1 focus:ring-brand-green text-center tracking-widest">
@@ -877,30 +901,41 @@
                             </div>
 
                             <!-- Controls tạo đơn bán -->
-                            <div v-if="item.remaining > 0" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <div class="flex items-center gap-1">
-                                        <button type="button" @click="adjustSellQty(item.skuId, -1, item.remaining)"
-                                            class="w-7 h-7 rounded-lg bg-gray-100 font-bold text-xs hover:bg-gray-200">−</button>
-                                        <span class="w-7 text-center font-bold text-xs text-brand-dark">{{ getSellDraft(item.skuId).qty }}</span>
-                                        <button type="button" @click="adjustSellQty(item.skuId, 1, item.remaining)"
-                                            class="w-7 h-7 rounded-lg bg-gray-100 font-bold text-xs hover:bg-gray-200">+</button>
-                                    </div>
-                                    <select v-model="getSellDraft(item.skuId).sweetnessCode"
-                                        class="bg-brand-bone border border-gray-200 rounded-lg px-2 py-1 text-[11px] font-medium text-brand-dark">
-                                        <option value="normal">🍯 Bình thường</option>
-                                        <option value="less">🌿 Ít đường</option>
-                                        <option value="none">🥥 Không đường</option>
-                                    </select>
-                                    <label class="inline-flex items-center gap-1 text-[11px] text-gray-600 cursor-pointer select-none">
-                                        <input type="checkbox" v-model="getSellDraft(item.skuId).markPaidNow" class="rounded text-brand-green">
-                                        <span>Giao &amp; thu luôn</span>
-                                    </label>
+                            <div v-if="item.remaining > 0" class="space-y-2.5 pt-2 border-t border-gray-100">
+                                <!-- 2 ô CRM: Tên khách & SĐT -->
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input type="text" v-model="getSellDraft(item.skuId).customerName"
+                                        placeholder="👤 Tên khách (VD: Chị Lan 7F)"
+                                        class="w-full min-h-[38px] bg-brand-bone/60 border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-brand-dark focus:outline-none focus:border-brand-green">
+                                    <input type="tel" inputmode="tel" v-model="getSellDraft(item.skuId).customerPhone"
+                                        placeholder="📞 Số điện thoại (nếu có)"
+                                        class="w-full min-h-[38px] bg-brand-bone/60 border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-brand-dark focus:outline-none focus:border-brand-green">
                                 </div>
-                                <button type="button" @click="createExtraOrder(item.skuId)" :disabled="isSavingExtra"
-                                    class="px-3.5 py-1.5 rounded-xl bg-brand-gold text-white text-xs font-bold hover:bg-amber-600 transition-colors disabled:opacity-50 shadow-sm active:scale-95">
-                                    {{ isSavingExtra ? 'Đang tạo...' : '+ Tạo đơn bán (' + formatPrice(item.price * getSellDraft(item.skuId).qty) + ')' }}
-                                </button>
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" @click="adjustSellQty(item.skuId, -1, item.remaining)"
+                                                class="w-7 h-7 rounded-lg bg-gray-100 font-bold text-xs hover:bg-gray-200">−</button>
+                                            <span class="w-7 text-center font-bold text-xs text-brand-dark">{{ getSellDraft(item.skuId).qty }}</span>
+                                            <button type="button" @click="adjustSellQty(item.skuId, 1, item.remaining)"
+                                                class="w-7 h-7 rounded-lg bg-gray-100 font-bold text-xs hover:bg-gray-200">+</button>
+                                        </div>
+                                        <select v-model="getSellDraft(item.skuId).sweetnessCode"
+                                            class="bg-brand-bone border border-gray-200 rounded-lg px-2 py-1 text-[11px] font-medium text-brand-dark">
+                                            <option value="normal">🍯 Bình thường</option>
+                                            <option value="less">🌿 Ít đường</option>
+                                            <option value="none">🥥 Không đường</option>
+                                        </select>
+                                        <label class="inline-flex items-center gap-1 text-[11px] text-gray-600 cursor-pointer select-none">
+                                            <input type="checkbox" v-model="getSellDraft(item.skuId).markPaidNow" class="rounded text-brand-green">
+                                            <span>Giao &amp; thu luôn</span>
+                                        </label>
+                                    </div>
+                                    <button type="button" @click="createExtraOrder(item.skuId)" :disabled="isSavingExtra"
+                                        class="px-3.5 py-1.5 rounded-xl bg-brand-gold text-white text-xs font-bold hover:bg-amber-600 transition-colors disabled:opacity-50 shadow-sm active:scale-95">
+                                        {{ isSavingExtra ? 'Đang tạo...' : '+ Tạo đơn bán (' + formatPrice(item.price * getSellDraft(item.skuId).qty) + ')' }}
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1163,9 +1198,9 @@
                 </div>
             </div>
 
-            <!-- 3. Khu vực Dành riêng cho Chủ Tiệm (Owner): Bật/Tắt Menu & Quản lý Nghỉ Quán -->
+            <!-- 3. Khu vực Dành riêng cho Chủ Tiệm (Owner): Bật/Tắt Menu & Đồng bộ Facebook -->
             <div v-if="staffUser && staffUser.role === 'owner'" class="bg-white rounded-3xl p-6 shadow-sm border border-brand-gold/30 space-y-6">
-                <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
                     <div class="flex items-center gap-2">
                         <span class="text-2xl">🌿</span>
                         <div>
@@ -1173,7 +1208,13 @@
                             <p class="text-xs text-gray-500">Bật/tắt menu hoặc hẹn giờ tự động mở lại khi quán tạm ngưng hoạt động</p>
                         </div>
                     </div>
-                    <span class="text-[11px] font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full uppercase">Quyền Chủ Tiệm</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" @click="syncFacebookPostNow" :disabled="isSyncingFbPost"
+                            class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-600 hover:text-white text-xs font-bold transition-colors disabled:opacity-50 flex items-center gap-1.5">
+                            <span>{{ isSyncingFbPost ? 'Đang kéo bài...' : '🔄 Đồng bộ bài FB ngay' }}</span>
+                        </button>
+                        <span class="text-[11px] font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full uppercase">Quyền Chủ Tiệm</span>
+                    </div>
                 </div>
 
                 <!-- Danh sách lịch nghỉ hiện hành -->
@@ -1655,6 +1696,8 @@
                     content: 'Menu được cập nhật mới liên tục và luôn nhận được những phản hồi tích cực của khách hàng, khen có góp ý cải thiện cũng có và luôn đi kèm những lời động viên chân thành!',
                     footer: 'Sữa hạt vẫn luôn được nấu tươi mới mỗi ngày và sẽ tiếp tục được nghiên cứu để ra những sản phẩm mới tốt hơn.'
                 });
+                const latestFbPost = ref(cfg.LATEST_FB_POST || { text: '', image: '', url: '', time: '' });
+                const isSyncingFbPost = ref(false);
 
                 // v2.8.0: Thông tin liên hệ, Facebook & Hover Tooltips
                 const socialLinks = ref({
@@ -1798,6 +1841,14 @@
                     if (conf.video_thu_gian) relaxVideoId.value = conf.video_thu_gian;
                     if (conf.contact_phone !== undefined) socialLinks.value.contactPhone = String(conf.contact_phone).trim();
                     if (conf.facebook_url) socialLinks.value.facebookUrl = String(conf.facebook_url).trim();
+                    if (conf.fb_post_text !== undefined) {
+                        latestFbPost.value = {
+                            text: String(conf.fb_post_text || '').trim(),
+                            image: String(conf.fb_post_image || '').trim(),
+                            url: String(conf.fb_post_url || '').trim(),
+                            time: String(conf.fb_post_time || '').trim()
+                        };
+                    }
                     if (conf.weekly_title !== undefined) {
                         weeklyBanner.value = {
                             enabled: String(conf.weekly_title).trim() !== '',
@@ -2454,8 +2505,8 @@
                 const doTestEmailLogin = () => {
                     const em = (staffManualEmail.value || '').trim().toLowerCase();
                     const pin = (staffManualPin.value || '').trim();
-                    if (!em || !em.includes('@')) {
-                        staffLoginError.value = 'Vui lòng nhập đúng định dạng email nhân viên!';
+                    if (!em || em.length < 2) {
+                        staffLoginError.value = 'Vui lòng nhập Tên đăng nhập, Tên hoặc Email nhân viên!';
                         return;
                     }
                     if (!pin) {
@@ -2934,7 +2985,9 @@
                         extraSellDrafts.value[skuId] = {
                             qty: 1,
                             sweetnessCode: 'normal',
-                            markPaidNow: false
+                            markPaidNow: false,
+                            customerName: '',
+                            customerPhone: ''
                         };
                     }
                     return extraSellDrafts.value[skuId];
@@ -3070,6 +3123,8 @@
                         qty: qty,
                         sweetnessCode: draft.sweetnessCode || 'normal',
                         markPaidNow: !!draft.markPaidNow,
+                        customerName: (draft.customerName || '').trim(),
+                        customerPhone: (draft.customerPhone || '').trim(),
                         requestId: requestId
                     }, (res) => {
                         isSavingExtra.value = false;
@@ -3078,10 +3133,28 @@
                             draft.qty = 1;
                             draft.sweetnessCode = 'normal';
                             draft.markPaidNow = false;
+                            draft.customerName = '';
+                            draft.customerPhone = '';
                             showToast(`Đã tạo đơn bán thêm #${res.orderId}! 🥛`);
                             loadStaffDeliveries();
                         } else {
                             showToast((res && res.message) || 'Không thể tạo đơn bán thêm.');
+                        }
+                    });
+                };
+
+                const syncFacebookPostNow = () => {
+                    if (isSyncingFbPost.value || !staffToken.value) return;
+                    isSyncingFbPost.value = true;
+                    callExtraGas('staffSyncFacebookPost', {
+                        idToken: staffToken.value
+                    }, (res) => {
+                        isSyncingFbPost.value = false;
+                        if (res && res.success) {
+                            if (res.post) latestFbPost.value = res.post;
+                            showToast('Đã đồng bộ bài viết Facebook mới nhất! 📣');
+                        } else {
+                            showToast((res && res.message) || 'Không thể đồng bộ bài Facebook.', 5000);
                         }
                     });
                 };
@@ -3190,7 +3263,9 @@
                     selectIntakeSku, onIntakeSkuChange, saveExtraIntake, createExtraOrder, cancelExtraOrder,
                     // V3.0.1 ExtraOrder Picker & Remove:
                     showExtraDishPicker, extraDishSearch, selectedExtraMenuItem, groupedExtraMenuOptions,
-                    getTrayReceivedCount, pickExtraMenuItem, removeExtraTrayItem, closeExtraRemaining
+                    getTrayReceivedCount, pickExtraMenuItem, removeExtraTrayItem, closeExtraRemaining,
+                    // V3.2.0 Hybrid Facebook Sync:
+                    latestFbPost, isSyncingFbPost, syncFacebookPostNow
                 }
             }
         }).mount('#app');

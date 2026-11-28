@@ -207,6 +207,9 @@ function doPost(e) {
     if (action === 'staffDeleteClosure') {
       return jsonResponse(staffDeleteClosure(payload));
     }
+    if (action === 'staffSyncFacebookPost') {
+      return jsonResponse(staffSyncFacebookPost(payload));
+    }
     if (action === 'logTracking') {
       logTracking(payload);
       return jsonResponse({ success: true });
@@ -1048,41 +1051,59 @@ function sendDailyKitchenReport() {
 // 7. BẢO MẬT & XÁC THỰC NHÂN SỰ / SHIPPER (Tab Staff)
 // ============================================================================
 
-// Xác minh ID Token từ Google Sign-In và trả về thông tin nhân viên
+// Chuẩn hóa vai trò nhân sự ('owner' | 'shipper'): Bếp/Owner/Admin đều có quyền Chủ tiệm
+function normalizeStaffRole(rawRole) {
+  const r = removeAccents(rawRole || '');
+  if (r === 'owner' || r === 'bep' || r === 'chu tiem' || r === 'admin' || r === 'quan ly') {
+    return 'owner';
+  }
+  return (rawRole || '').toString().toLowerCase().trim() || 'shipper';
+}
+
+// Xác minh ID Token từ Google Sign-In hoặc Tên đăng nhập/Email + PIN và trả về thông tin nhân viên
 function verifyStaffToken(idToken) {
   if (!idToken) return null;
   try {
-    let email = '';
+    let loginIdent = '';
     let userName = '';
     let userPic = '';
+    let isManualPinLogin = false;
 
     const idTokenStr = idToken.toString().trim();
     if (idTokenStr.startsWith('test_email:')) {
+      isManualPinLogin = true;
       const parts = idTokenStr.substring('test_email:'.length).split('|');
-      email = (parts[0] || '').toLowerCase().trim();
+      loginIdent = (parts[0] || '').toLowerCase().trim();
       const providedPin = (parts[1] || '').trim();
 
-      // Kiểm tra PIN bảo mật nhân sự (BẮT BUỘC Fail-Closed từ Dim_Config key: staff_pin)
+      // Kiểm tra PIN bảo mật nhân sự (BẮT BUỘC Fail-Closed: ưu tiên Script Properties 'STAFF_PIN', fallback Dim_Config 'staff_pin')
       let requiredPin = '';
       try {
-        const ssPin = SpreadsheetApp.openById(CONFIG.SHEET_ID);
-        const confSheet = ssPin.getSheetByName('Dim_Config');
-        if (!confSheet) {
-          return { error: 'Hệ thống chưa có tab Dim_Config để xác minh PIN bảo mật.' };
-        }
-        const cData = confSheet.getDataRange().getValues();
-        for (let c = 1; c < cData.length; c++) {
-          if ((cData[c][0] || '').toString().trim().toLowerCase() === 'staff_pin') {
-            requiredPin = (cData[c][1] !== undefined && cData[c][1] !== null ? cData[c][1] : '').toString().trim();
-            break;
+        const propPin = PropertiesService.getScriptProperties().getProperty('STAFF_PIN');
+        if (propPin) requiredPin = propPin.toString().trim();
+      } catch (propErr) {}
+
+      if (!requiredPin) {
+        try {
+          const ssPin = SpreadsheetApp.openById(CONFIG.SHEET_ID);
+          const confSheet = ssPin.getSheetByName('Dim_Config');
+          if (!confSheet) {
+            return { error: 'Hệ thống chưa có tab Dim_Config để xác minh PIN bảo mật.' };
           }
+          const cData = confSheet.getDataRange().getValues();
+          for (let c = 1; c < cData.length; c++) {
+            if ((cData[c][0] || '').toString().trim().toLowerCase() === 'staff_pin') {
+              requiredPin = (cData[c][1] !== undefined && cData[c][1] !== null ? cData[c][1] : '').toString().trim();
+              break;
+            }
+          }
+        } catch (pinErr) {
+          return { error: 'Không thể xác minh cấu hình PIN bảo mật. Vui lòng thử lại.' };
         }
-      } catch (pinErr) {
-        return { error: 'Không thể xác minh cấu hình PIN bảo mật. Vui lòng thử lại.' };
       }
 
       if (!requiredPin) {
-        return { error: 'Hệ thống chưa cấu hình mã PIN bảo mật (staff_pin trong Dim_Config). Vui lòng liên hệ Chủ tiệm.' };
+        return { error: 'Hệ thống chưa cấu hình mã PIN bảo mật (STAFF_PIN trong Script Properties hoặc staff_pin trong Dim_Config).' };
       }
       if (!providedPin || providedPin !== requiredPin) {
         return { error: 'Mã PIN bảo mật nhân sự không chính xác.' };
@@ -1093,41 +1114,58 @@ function verifyStaffToken(idToken) {
       if (resp.getResponseCode() === 200) {
         const data = JSON.parse(resp.getContentText());
         if (data.email && (data.email_verified === 'true' || data.email_verified === true)) {
-          email = data.email.toLowerCase().trim();
+          loginIdent = data.email.toLowerCase().trim();
           userName = data.name || '';
           userPic = data.picture || '';
         }
       }
     }
 
-    if (!email) return null;
+    if (!loginIdent) return null;
 
-    // Đối chiếu với tab Staff
+    // Đối chiếu với tab Staff (ưu tiên khớp chính xác Cột A -> tiền tố trước @ -> Cột D Tên hiển thị)
     const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
     const staffSheet = ss.getSheetByName('Staff');
     if (!staffSheet) return null;
 
     const rows = staffSheet.getDataRange().getValues();
+    const loginNorm = removeAccents(loginIdent);
+    let bestMatch = null;
+
     for (let i = 1; i < rows.length; i++) {
       const sEmail = (rows[i][0] || '').toString().toLowerCase().trim();
-      const sRole = (rows[i][1] || '').toString().toLowerCase().trim();
+      const sRole = (rows[i][1] || '').toString().trim();
       const sActive = (rows[i][2] !== undefined && rows[i][2] !== null ? rows[i][2] : '').toString().trim().toUpperCase();
       const sName = (rows[i][3] || '').toString().trim();
 
-      if (sEmail === email) {
-        if (sActive === 'TRUE' || sActive === '1') {
-          return {
-            email: email,
-            role: sRole || 'shipper',
-            name: sName || userName || email,
-            picture: userPic || ''
-          };
-        } else {
-          return { error: 'Tài khoản của bạn đã bị khóa quyền truy cập.' };
-        }
+      let matchPriority = 0;
+      if (sEmail && sEmail === loginIdent) {
+        matchPriority = 3; // Khớp chính xác Cột A (username hoặc email)
+      } else if (isManualPinLogin && sEmail && sEmail.indexOf('@') !== -1 && sEmail.split('@')[0] === loginIdent) {
+        matchPriority = 2; // Khớp phần trước @ của email
+      } else if (isManualPinLogin && sName && removeAccents(sName) === loginNorm) {
+        matchPriority = 1; // Khớp tên hiển thị (không dấu/có dấu)
+      }
+
+      if (matchPriority > 0 && (!bestMatch || matchPriority > bestMatch.priority)) {
+        bestMatch = { priority: matchPriority, sEmail, sRole, sActive, sName };
       }
     }
-    return { error: 'Email ' + email + ' chưa được cấp quyền trong tab Staff.' };
+
+    if (bestMatch) {
+      if (bestMatch.sActive === 'TRUE' || bestMatch.sActive === '1') {
+        return {
+          email: bestMatch.sEmail || bestMatch.sName || loginIdent,
+          role: normalizeStaffRole(bestMatch.sRole),
+          rawRole: bestMatch.sRole,
+          name: bestMatch.sName || userName || bestMatch.sEmail || loginIdent,
+          picture: userPic || ''
+        };
+      } else {
+        return { error: 'Tài khoản của bạn đã bị khóa quyền truy cập.' };
+      }
+    }
+    return { error: 'Tài khoản "' + loginIdent + '" chưa được cấp quyền trong tab Staff.' };
   } catch (e) {
     return null;
   }
@@ -1979,6 +2017,10 @@ function staffCreateExtraOrder(payload) {
   const requestId = (payload && payload.requestId) ? payload.requestId.toString().trim() : '';
   const markPaidNow = !!(payload && payload.markPaidNow);
   const customerNote = (payload && payload.customerNote) ? payload.customerNote.toString().trim() : '';
+  const rawCustomerName = (payload && payload.customerName) ? payload.customerName.toString().trim() : '';
+  const rawCustomerPhone = (payload && payload.customerPhone) ? payload.customerPhone.toString().trim() : '';
+  const finalCustomerName = rawCustomerName ? sanitizeSheetCell(rawCustomerName) : 'Khách mua lẻ (Bán thêm)';
+  const finalCustomerPhone = sanitizeSheetCell(rawCustomerPhone);
 
   if (!skuId) return { success: false, message: 'Thiếu mã món sữa.' };
   if (isNaN(qty) || qty < 1 || qty > 50) return { success: false, message: 'Số lượng bán phải từ 1 đến 50.' };
@@ -2054,8 +2096,8 @@ function staffCreateExtraOrder(payload) {
     masterSheet.appendRow([
       orderId,
       now,
-      '[Bán thêm] Khách mua lẻ',
-      '',
+      finalCustomerName,
+      finalCustomerPhone,
       '',
       'Mua trực tiếp từ Shipper',
       JSON.stringify([itemObj]),
@@ -2076,8 +2118,8 @@ function staffCreateExtraOrder(payload) {
       menuItem.name,
       menuItem.id,
       qty,
-      '[Bán thêm] Khách mua lẻ',
-      '',
+      finalCustomerName,
+      finalCustomerPhone,
       currentWeek,
       'ExtraOrder',
       '',
@@ -2267,4 +2309,109 @@ function clearCacheAndForceAuth() {
   DriveApp.getRootFolder();
   UrlFetchApp.fetch(CONFIG.GITHUB_CONFIG_URL, { muteHttpExceptions: true });
   Logger.log('✅ Đã ép reset quyền & xóa cache init thành công! Quota gửi mail còn: ' + quota);
+}
+
+// ============================================================================
+// 9. HYBRID SERVER SYNC: ĐỒNG BỘ BÀI POST MỚI NHẤT TỪ FACEBOOK PAGE
+// ============================================================================
+
+function upsertDimConfigKey(confSheet, key, value) {
+  const rows = confSheet.getDataRange().getValues();
+  const keyLower = key.toLowerCase();
+  for (let i = 1; i < rows.length; i++) {
+    if ((rows[i][0] || '').toString().trim().toLowerCase() === keyLower) {
+      confSheet.getRange(i + 1, 2).setValue(sanitizeSheetCell(value));
+      return;
+    }
+  }
+  confSheet.appendRow([key, sanitizeSheetCell(value)]);
+}
+
+function syncLatestFacebookPost() {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const rawConf = getRawDimConfig();
+    const pageId = (props.getProperty('FB_PAGE_ID') || rawConf.fb_page_id || '').toString().trim();
+    const pageToken = (props.getProperty('FB_PAGE_TOKEN') || rawConf.fb_page_token || '').toString().trim();
+
+    if (!pageId || !pageToken) {
+      return {
+        success: false,
+        message: 'Chưa cấu hình FB_PAGE_ID và FB_PAGE_TOKEN trong Script Properties (Apps Script).'
+      };
+    }
+
+    const url = 'https://graph.facebook.com/v19.0/' + encodeURIComponent(pageId) +
+      '/posts?fields=message,full_picture,created_time,permalink_url&limit=1&access_token=' +
+      encodeURIComponent(pageToken);
+
+    const resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    const code = resp.getResponseCode();
+    const json = JSON.parse(resp.getContentText() || '{}');
+
+    if (code !== 200 || json.error) {
+      const errMsg = (json.error && json.error.message) ? json.error.message : ('HTTP ' + code);
+      return { success: false, message: 'Lỗi Facebook Graph API: ' + errMsg };
+    }
+
+    const posts = json.data || [];
+    if (posts.length === 0) {
+      return { success: false, message: 'Fanpage chưa có bài viết công khai nào.' };
+    }
+
+    const post = posts[0];
+    const tz = Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh';
+    const postText = (post.message || '').toString().trim();
+    const postImage = (post.full_picture || '').toString().trim();
+    const postUrl = (post.permalink_url || '').toString().trim();
+    const postTime = post.created_time ? Utilities.formatDate(new Date(post.created_time), tz, 'dd/MM/yyyy HH:mm') : '';
+
+    const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
+    let confSheet = ss.getSheetByName('Dim_Config');
+    if (!confSheet) {
+      confSheet = ss.insertSheet('Dim_Config');
+      confSheet.appendRow(['Key', 'Value']);
+    }
+
+    upsertDimConfigKey(confSheet, 'fb_post_text', postText);
+    upsertDimConfigKey(confSheet, 'fb_post_image', postImage);
+    upsertDimConfigKey(confSheet, 'fb_post_url', postUrl);
+    upsertDimConfigKey(confSheet, 'fb_post_time', postTime);
+
+    invalidateInitCache();
+
+    return {
+      success: true,
+      post: { text: postText, image: postImage, url: postUrl, time: postTime }
+    };
+  } catch (err) {
+    return { success: false, message: 'Lỗi đồng bộ Facebook: ' + err.toString() };
+  }
+}
+
+function staffSyncFacebookPost(payload) {
+  const staff = verifyStaffToken(payload && payload.idToken);
+  if (!staff || staff.error || staff.role !== 'owner') {
+    return { success: false, message: 'Chỉ chủ tiệm (Owner / Bếp) mới có quyền đồng bộ bài Facebook!' };
+  }
+  const res = syncLatestFacebookPost();
+  logTracking({
+    action: 'owner_sync_fb_post',
+    details: `${staff.email} -> ${res.success ? 'OK (' + (res.post && res.post.time) + ')' : res.message}`
+  });
+  return res;
+}
+
+function setupFacebookSyncTrigger() {
+  const triggers = ScriptApp.getProjectTriggers();
+  triggers.forEach(t => {
+    if (t.getHandlerFunction() === 'syncLatestFacebookPost') {
+      ScriptApp.deleteTrigger(t);
+    }
+  });
+  ScriptApp.newTrigger('syncLatestFacebookPost')
+    .timeBased()
+    .everyMinutes(30)
+    .create();
+  Logger.log('✅ Đã cài đặt tự động đồng bộ bài Facebook mới nhất mỗi 30 phút.');
 }
