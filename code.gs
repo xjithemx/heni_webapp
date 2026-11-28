@@ -2394,6 +2394,31 @@ function staffSyncFacebookPost(payload) {
   if (!staff || staff.error || staff.role !== 'owner') {
     return { success: false, message: 'Chỉ chủ tiệm (Owner / Bếp) mới có quyền đồng bộ bài Facebook!' };
   }
+
+  const props = PropertiesService.getScriptProperties();
+  const rawConf = getRawDimConfig();
+  const hasGraphCreds = !!(
+    (props.getProperty('FB_PAGE_ID') || rawConf.fb_page_id || '').toString().trim() &&
+    (props.getProperty('FB_PAGE_TOKEN') || rawConf.fb_page_token || '').toString().trim()
+  );
+
+  if (!hasGraphCreds) {
+    // Chế độ Make.com / Google Sheets: xóa cache 120s và trả về bài mới nhất đang có trong Dim_Config
+    invalidateInitCache();
+    const freshConf = getRawDimConfig();
+    const post = {
+      text: (freshConf.fb_post_text || '').toString().trim(),
+      image: (freshConf.fb_post_image || '').toString().trim(),
+      url: (freshConf.fb_post_url || '').toString().trim(),
+      time: (freshConf.fb_post_time || '').toString().trim()
+    };
+    logTracking({
+      action: 'owner_sync_fb_post',
+      details: `${staff.email} -> Make.com/Sheet cache refreshed`
+    });
+    return { success: true, source: 'sheet', post: post };
+  }
+
   const res = syncLatestFacebookPost();
   logTracking({
     action: 'owner_sync_fb_post',

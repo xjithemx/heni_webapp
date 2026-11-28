@@ -287,35 +287,34 @@ Sau khi code được cập nhật, chủ tiệm làm theo các bước sau đ�
 * Khi có khách quen mua thêm dọc đường, Shipper chỉ cần điền nhanh vào 2 ô **`👤 Tên khách`** (VD: `Chị Lan 7F`) và **`📞 Số điện thoại`** (nếu có) trước khi bấm **`+ Tạo đơn bán`**.
 * Tên và SĐT được lưu sạch sẽ vào `Orders_Master` và `Fact_Order_Items` để sau này tổng hợp khách hàng thân thiết. Nếu khách vãng lai không kịp hỏi tên, cứ để trống — hệ thống tự ghi `Khách mua lẻ (Bán thêm)`.
 
-### 3. Hướng dẫn từng bước lấy `FB_PAGE_ID` & `FB_PAGE_TOKEN` (Dành cho người không chuyên)
+### 3. Hướng dẫn kết nối tự động Fanpage bằng **Make.com (Miễn phí, Không cần Meta Developer)**
 
-> **Lưu ý:** Repo GitHub giữ nguyên chế độ **Public** để khách mở web miễn phí. Tuyệt đối **không** dán Token lên GitHub — chỉ dán vào **Script Properties** (Két sắt riêng của Google Apps Script).
+Thay vì phải tạo ứng dụng trên Facebook Developer, bạn dùng **Make.com** (gói Free 1.000 lượt/tháng) để tự động chép bài mới nhất từ Fanpage sang tab **`Dim_Config`** (4 dòng đã được tạo sẵn: **Dòng 4 `fb_post_text`**, **Dòng 5 `fb_post_image`**, **Dòng 6 `fb_post_url`**, **Dòng 7 `fb_post_time`**).
 
-#### Bước A: Lấy `FB_PAGE_ID` (Mã số Fanpage)
-1. Mở Fanpage **Góc Bếp Nhà Hení** trên trình duyệt máy tính (đăng nhập bằng nick Facebook đang làm Quản trị viên Page).
-2. Bấm vào tab **Giới thiệu (About)** $\rightarrow$ chọn **Tính minh bạch của Trang (Page transparency)**.
-3. Copy dãy số **ID Trang (Page ID)** (ví dụ: `61595353216988` — chính là dãy số trên link `profile.php?id=...`).
+#### Bước 1: Tạo Scenario mới trên Make.com
+1. Đăng nhập **[Make.com](https://www.make.com/)** (miễn phí bằng tài khoản Google).
+2. Bấm nút tím **+ Create a new scenario** ở góc trên bên phải.
 
-#### Bước B: Lấy `FB_PAGE_TOKEN` (Chìa khóa đọc bài viết của Page)
-1. Truy cập công cụ chính thức của Facebook: **[Graph API Explorer](https://developers.facebook.com/tools/explorer/)** *(nếu lần đầu vào, bấm Bắt đầu / Tạo 1 Ứng dụng trống kiểu "Khác / Other" $\rightarrow$ "Kinh doanh / Business" đặt tên bất kỳ như `HeniSync`)*.
-2. Ở khung bên phải:
-   - Mục **Meta App**: Chọn app bạn vừa tạo (`HeniSync`).
-   - Mục **User or Page (Người dùng hoặc Trang)**: Bấm chọn **Get Page Access Token** (Lấy mã truy cập Trang).
-   - Đăng nhập & tick chọn đúng Fanpage **Góc Bếp Nhà Hení**.
-   - Tại ô **Permissions (Quyền)** bên dưới, đảm bảo có 2 quyền: **`pages_read_engagement`** và **`pages_show_list`** (nếu thiếu thì gõ thêm vào ô Permissions rồi bấm lại **Generate Access Token**).
-3. Copy chuỗi ký tự dài ở ô **Access Token** (bắt đầu bằng `EAA...`).
-   * *(Mẹo để Token dùng lâu dài không hết hạn sau 1 giờ)*: Mở **[Access Token Debugger](https://developers.facebook.com/tools/debug/accesstoken/)**, dán chuỗi `EAA...` vừa copy vào $\rightarrow$ bấm **Debug** $\rightarrow$ kéo xuống dưới cùng bấm nút xanh **Extend Access Token** $\rightarrow$ Copy chuỗi mới.
+#### Bước 2: Chọn Trigger từ Facebook Pages
+1. Bấm dấu **`+`** ở giữa màn hình $\rightarrow$ tìm **`Facebook Pages`**.
+2. Chọn mục **`Watch Posts`** (Theo dõi bài viết mới).
+3. Bấm **Create a connection** $\rightarrow$ Đăng nhập Facebook và tick chọn Fanpage **Góc Bếp Nhà Hení** $\rightarrow$ chọn **Page** là *Góc Bếp Nhà Hení*, **Limit** để `1` $\rightarrow$ bấm **OK**.
 
-#### Bước C: Dán vào Két Sắt **Script Properties** trên Google Apps Script
-1. Mở Google Sheets **`heni_webapp`** $\rightarrow$ **Tiện ích mở rộng** $\rightarrow$ **Apps Script**.
-2. Ở thanh menu bên trái, bấm biểu tượng **Bánh răng ⚙️ (Cài đặt dự án / Project Settings)**.
-3. Cuộn xuống mục **Thuộc tính tập lệnh (Script Properties)** $\rightarrow$ bấm **Thêm thuộc tính tập lệnh (Add script property)** và điền 2 dòng:
-   - Property 1: **`FB_PAGE_ID`** | Value: *(dán mã số Page ID ở Bước A)*
-   - Property 2: **`FB_PAGE_TOKEN`** | Value: *(dán chuỗi `EAA...` ở Bước B)*
-4. Bấm **Lưu thuộc tính tập lệnh (Save script properties)**.
-5. Quay lại mục **Trình chỉnh sửa** (`code.gs`), chọn hàm **`setupFacebookSyncTrigger`** ở thanh trên cùng và bấm **Chạy (Run)** 1 lần để tự động kéo bài mới mỗi 30 phút.
-6. Từ nay mỗi khi bạn vừa đăng bài lên Facebook và muốn lên web ngay lập tức: Vào `?view=staff` $\rightarrow$ bấm nút **`🔄 Đồng bộ bài FB ngay`**!
+#### Bước 3: Đẩy bài mới vào Google Sheets (`Dim_Config` Dòng 4–7)
+1. Bấm dấu **`+`** nối tiếp bên phải cục Facebook $\rightarrow$ tìm **`Google Sheets`** $\rightarrow$ chọn **`Update a Cell`** (hoặc **`Update a Row`**).
+2. Chọn **Connection** (đăng nhập Google của bạn) $\rightarrow$ chọn file **`heni_webapp`** $\rightarrow$ Sheet **`Dim_Config`**.
+3. Tạo 4 cục **Update a Cell** nối tiếp nhau (hoặc 1 cục **Bulk Update** / 4 bước đơn giản):
+   * **Ô `B4` (`fb_post_text`)**: Kéo thả trường **`Message`** từ Facebook vào.
+   * **Ô `B5` (`fb_post_image`)**: Kéo thả trường **`Full Picture`** (hoặc `Picture`) từ Facebook vào.
+   * **Ô `B6` (`fb_post_url`)**: Kéo thả trường **`Permalink URL`** từ Facebook vào.
+   * **Ô `B7` (`fb_post_time`)**: Kéo thả trường **`Created Time`** (hoặc gõ `formatDate(Created Time; "DD/MM/YYYY HH:mm")`).
 
-> **Cách dự phòng siêu dễ (Không cần Token Meta):** Nếu chưa muốn tạo Token ở Bước B, bạn chỉ cần mở tab **`Dim_Config`** trên Google Sheets và sửa trực tiếp giá trị ở dòng **`fb_post_text`** (nội dung bài viết) và **`fb_post_url`** (link bài viết) — cả 2 Pop-up trên web cũng tự cập nhật y hệt!
+#### Bước 4: Bật chạy tự động
+1. Ở góc dưới bên trái, gạt công tắc **Scheduling** sang **ON** (để mặc định mỗi **15 phút** hoặc **30 phút**).
+2. Bấm biểu tượng **Save (💾)** ở thanh dưới cùng.
+3. Từ nay mỗi lần bạn đăng bài lên Fanpage, sau tối đa 15–30 phút Make.com sẽ tự điền vào `Dim_Config` và web tự hiển thị. Nếu muốn lên web **ngay lập tức**, vào `?view=staff` bấm nút **`🔄 Đồng bộ bài FB ngay`** để xóa bộ đệm 120s!
+
+> **Mẹo dự phòng:** Bất cứ lúc nào bạn cũng có thể sửa trực tiếp chữ ở ô **`B4` (`fb_post_text`)** trên `Dim_Config` để đổi nội dung Pop-up ngay lập tức!
+
 
 

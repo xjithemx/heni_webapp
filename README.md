@@ -37,10 +37,11 @@
   - Chuẩn hóa vai trò qua `normalizeStaffRole()`: cả `owner` và `Bếp` đều có toàn quyền Chủ tiệm.
 * **Lưu Data Khách Mua Lẻ (CRM) trên Khay Sữa Bán Thêm ([`code.gs`](./code.gs), [`index.html`](./index.html))**:
   - Bổ sung 2 ô riêng biệt **`👤 Tên khách`** và **`📞 Số điện thoại`** trên từng dòng món bán thêm; `staffCreateExtraOrder()` lưu sạch vào `Orders_Master` (Cột C, D) và `Fact_Order_Items` (Cột F, G) qua `sanitizeSheetCell()`.
-* **Hybrid Server Sync — Đồng bộ Bài Post Mới Nhất Từ Facebook Page ([`code.gs`](./code.gs), [`index.html`](./index.html), [`config.js`](./config.js))**:
+* **Hybrid Server Sync — Đồng bộ Bài Post Mới Nhất Từ Facebook Page qua Make.com ([`code.gs`](./code.gs), [`index.html`](./index.html), [`config.js`](./config.js))**:
   - Giữ **0% Facebook JS SDK** trên trình duyệt khách (bảo mật riêng tư & giữ nguyên tốc độ mở trang **0.1 giây**).
-  - Bổ sung `syncLatestFacebookPost()`, `staffSyncFacebookPost()`, `setupFacebookSyncTrigger()` đọc `FB_PAGE_ID` & `FB_PAGE_TOKEN` từ **Apps Script `ScriptProperties`** (cách ly hoàn toàn khỏi Public GitHub Repo), ghi kết quả vào `Dim_Config` (`fb_post_text`, `fb_post_image`, `fb_post_url`, `fb_post_time`) và xóa cache `init`.
-  - Hiển thị đồng bộ bài viết mới nhất ở cả **Pop-up Mở Trang Đầu Tiên** lẫn **Pop-up Nút Facebook** trên Header, kèm nút **`🔄 Đồng bộ bài FB ngay`** trong bảng điều khiển Chủ tiệm.
+  - Tạo sẵn 4 dòng chuẩn trên `Dim_Config` (Dòng 4–7: `fb_post_text`, `fb_post_image`, `fb_post_url`, `fb_post_time`) để **Make.com** tự động ghi bài viết mới nhất từ Fanpage mà không cần tạo Meta Developer App.
+  - `staffSyncFacebookPost()` tự động hỗ trợ cả 2 chế độ: khi chưa cấu hình Graph API Token sẽ lập tức xóa cache 120s (`invalidateInitCache()`) và nạp bài mới nhất từ `Dim_Config` ngay khi Owner bấm **`🔄 Đồng bộ bài FB ngay`**.
+  - Hiển thị đồng bộ bài viết mới nhất ở cả **Pop-up Mở Trang Đầu Tiên** lẫn **Pop-up Nút Facebook** trên Header.
 
 ---
 
