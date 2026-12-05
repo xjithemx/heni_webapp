@@ -1,7 +1,7 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD) — GÓC BẾP NHÀ HENÍ (`heni_webapp`)
 
-> **Phiên bản tài liệu:** v3.2.0  
-> **Cập nhật lần cuối:** 2026-11-27  
+> **Phiên bản tài liệu:** v4.0.0  
+> **Cập nhật lần cuối:** 2026-12-05  
 > **Mô hình vận hành mục tiêu:** Doanh nghiệp 1 người (Solo-Founder / Micro D2C Healthy Kitchen)  
 > **Live Production URL:** [https://xjithemx.github.io/heni_webapp/](https://xjithemx.github.io/heni_webapp/)
 
@@ -9,16 +9,17 @@
 
 ## 1. TỔNG QUAN SẢN PHẨM (PRODUCT VISION & BUSINESS MODEL)
 
-**Góc Bếp Nhà Hení** là ứng dụng đặt sữa hạt thủ công tươi mới mỗi ngày (không chất bảo quản, ngọt dịu từ chà là/thốt nốt, 100% màu tự nhiên), phục vụ tệp khách hàng văn phòng và cư dân đô thị (Sonatus, Saigon Trade Center, Bcons City...).
+**Góc Bếp Nhà Hení** là Website giới thiệu thực đơn sữa hạt thủ công tươi mới mỗi ngày (không chất bảo quản, ngọt dịu từ chà là/thốt nốt, 100% màu tự nhiên) kết hợp **Trợ lý Soạn Tin Nhắn Zalo/Messenger 1 chạm** (`ORDER_MODE: 'chat_template'`), phục vụ tệp khách hàng văn phòng và cư dân đô thị (Sonatus, Saigon Trade Center, Bcons City...).
 
 ### Đặc thù Mô hình Vận hành 1 Người (Solo-Operator Constraints):
-1. **Batch Kitchen Loop (Chốt mẻ nấu 21h00 mỗi tối)**:
-   - Khách đặt trước (Pre-order) cho sáng hôm sau hoặc đặt lịch uống sữa cho cả tuần (Thứ 2 – Thứ 7, nghỉ Chủ Nhật).
-   - Đúng **21h00 mỗi tối**, hệ thống tự động khóa nhận đơn cho ca sáng mai (chuyển sang ngày kế tiếp) và tự động tổng hợp số lượng từng loại sữa + danh sách giao hàng gửi về email quản trị viên bếp cấu hình trong `Dim_Config` / `config.js` (hoặc tài khoản Google triển khai Web App).
-2. **Zero-Code Daily Maintenance (Quản trị không cần sửa code)**:
-   - Chủ tiệm chỉ cần dùng **Google Sheets** (`heni_webapp`) và file cấu hình nhanh [`config.js`](./config.js) trên GitHub để cập nhật giá, bật/tắt món, đổi nội dung thông báo hàng tuần và thêm email nhận báo cáo bếp.
-3. **Privacy-First & Minimalist UX (Quyền riêng tư & Tối giản)**:
-   - Tuyệt đối **không lưu thông tin cá nhân của khách hàng vào trình duyệt (`localStorage`)** để tránh cảm giác bị theo dõi đối với khách hàng không rành công nghệ.
+1. **Tuân thủ Pháp lý & Conversational Commerce (0% Giỏ hàng trên Web)**:
+   - Website **không sử dụng giỏ hàng, không thu thập thông tin đặt hàng, không thanh toán trực tuyến** (toàn bộ code giỏ hàng cũ được giữ nguyên ở trạng thái comment `[LEGACY_CART_V3]`).
+   - Khách xem menu, chọn vị & độ ngọt để **tạo sẵn mẫu tin nhắn văn bản** rồi gửi qua **Zalo / Messenger** để tiệm tư vấn ship và chốt trực tiếp.
+2. **Batch Kitchen Loop (Chốt mẻ nấu 21h00 mỗi tối)**:
+   - Chủ tiệm dán mẫu tin nhắn khách đã chốt vào tab **`Chat_Order_Log`** trên Google Sheets $\rightarrow$ hệ thống tự động phân tích (Parse) và đồng bộ sang `Orders_Master` & `Fact_Order_Items`.
+   - Đúng **21h00 mỗi tối**, hệ thống tự động tổng hợp số lượng từng loại sữa + danh sách giao hàng gửi về email quản trị viên bếp cấu hình trong `Dim_Config` / `config.js`.
+3. **Zero-Code Daily Maintenance & Privacy-First**:
+   - Chủ tiệm chỉ cần dùng **Google Sheets** (`heni_webapp`) và [`config.js`](./config.js). Tuyệt đối **không lưu thông tin cá nhân khách hàng vào trình duyệt (`localStorage`)**.
 
 ---
 
@@ -28,31 +29,37 @@
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                    KHÁCH HÀNG (MOBILE / DESKTOP WEB)                    │
 │                 https://xjithemx.github.io/heni_webapp/                 │
-└───────────────────┬─────────────────────────────────┬───────────────────┘
-                    │ 1. Tải UI & Ảnh (0.1s)          │ 2. Đồng bộ Menu / Đặt đơn / Tra cứu
-                    ▼                                 ▼
-┌───────────────────────────────────┐ ┌───────────────────────────────────┐
-│         GITHUB PAGES CDN          │ │     GOOGLE APPS SCRIPT (API)      │
-│  - index.html (Vue 3 + Tailwind)  │ │  - doGet(action=init): Menu,      │
-│  - config.js (Cấu hình nhanh)     │ │    Config, Payment (JSON ~3KB)    │
-│  - images/ (22 ảnh tĩnh chuẩn):   │ │  - doGet(action=searchOrders):    │
-│    logo-only.jpg, base.jpg,       │ │    Tra cứu theo Tên/SĐT/Mã đơn    │
-│    momo.jpg, t2_s1.png..t7_p1.png │ │  - doPost(action=processOrder):   │
-└───────────────────────────────────┘ │    Ghi Sheet + Gửi Bill Email     │
-                                      │  - Trigger 21h00: Báo cáo Bếp     │
-                                      └─────────────────┬─────────────────┘
-                                                        │
-                                                        ▼
-                                      ┌───────────────────────────────────┐
-                                      │   GOOGLE SHEETS (heni_webapp)     │
-                                      │  - Dim_Menu        (Thực đơn)     │
-                                      │  - Dim_Config      (Cấu hình)     │
-                                      │  - payment_method  (MoMo / VCB)   │
-                                      │  - Orders_Master   (Đơn tổng)     │
-                                      │  - Fact_Order_Items(Chi tiết món) │
-                                      │  - ExtraOrder_Log  (Khay bán thêm)│
-                                      │  - Tracking        (Log hệ thống) │
-                                      └───────────────────────────────────┘
+│     (Catalog Giới Thiệu + Trợ Lý Soạn Tin Nhắn Zalo / Messenger)        │
+└───────────────────┬──────────────────┬──────────────────────────────────┘
+                    │ 1. Tải UI (0.1s) │ 2. Copy & Mở Zalo / Messenger
+                    ▼                  ▼
+┌──────────────────────────────┐  ┌───────────────────────────────────────┐
+│       GITHUB PAGES CDN       │  │      CHỦ TIỆM CHỐT CHAT & DÁN LOG     │
+│  - index.html (Vue 3)        │  │  - Copy tin chốt từ Zalo/Messenger    │
+│  - config.js (chat_template) │  │  - Paste vào tab Chat_Order_Log       │
+│  - images/ (22 ảnh tĩnh)     │  └───────────────────┬───────────────────┘
+└──────────────────────────────┘                      │
+                    │ 3. API Đồng Bộ & Tra cứu        ▼
+                    │    (GAS doGet / Staff)  ┌───────────────────────────┐
+                    └────────────────────────▶│  GOOGLE APPS SCRIPT       │
+                                              │  - onEdit/Menu Sync Log   │
+                                              │  - parseChatOrderMessage()│
+                                              │  - init (Cache 120s)      │
+                                              │  - searchOrders (Masked)  │
+                                              │  - Trigger 21h00 Bếp      │
+                                              │  - [LEGACY_CART_V3] Stdby │
+                                              └─────────────┬─────────────┘
+                                                            │
+                                                            ▼
+                                              ┌───────────────────────────┐
+                                              │ GOOGLE SHEETS heni_webapp │
+                                              │ - Dim_Menu / Dim_Closures │
+                                              │ - Dim_Config / Staff      │
+                                              │ - Chat_Order_Log (Bronze) │
+                                              │ - Orders_Master (A..O)    │
+                                              │ - Fact_Order_Items (A..K) │
+                                              │ - ExtraOrder_Log / Track  │
+                                              └───────────────────────────┘
 ```
 
 ### Tại sao sử dụng kiến trúc Hybrid này?
@@ -269,5 +276,22 @@
    - `staffCreateExtraOrder()` lưu sạch vào `Orders_Master` (Cột C, D) và `Fact_Order_Items` (Cột F, G) qua `sanitizeSheetCell()`, giữ nguyên nhãn phân tách `EXTRA_ORDER` ở Cột J / `ExtraOrder` ở Cột I.
 3. **Kết nối Đồng bộ Bài Post Facebook (Tạm Hold — On Hold)**:
    - Tạm dừng triển khai kết nối Make.com / Meta Graph API do nền tảng Make.com đang bảo trì hệ thống. Hệ thống giữ nguyên Pop-up `weeklyBanner` và nút Facebook nguyên bản để đảm bảo vận hành ổn định 100%.
+
+---
+
+## 9. 💬 DIGITAL LOOKBOOK, TRỢ LÝ SOẠN TIN NHẮN & AUTO-SYNC `Chat_Order_Log` — `v4.0.0`
+
+1. **Chuyển đổi Giao diện Công khai & Tuân thủ Pháp lý (Zero Cart / Zero Checkout)**:
+   - Thiết lập `ORDER_MODE: 'chat_template'` và `SOCIAL_LINKS.messengerUrl` (`https://m.me/61595353216988`) trong [`config.js`](./config.js).
+   - Toàn bộ nút *Thêm vào giỏ*, `Floating Cart Bar`, `Checkout Modal`, nút `💳 Mã QR` trên Header và route `processOrder` trong `doPost` đều được comment bảo tồn nguyên vẹn dưới thẻ **`[LEGACY_CART_V3]`** (Zero-Delete Archival), tuyệt đối không hiển thị icon hay văn bản giỏ hàng/thanh toán trực tuyến trên giao diện công khai.
+   - Giữ nguyên 100% UI Bàn Giao Hàng (`?view=staff`) và Sidebar `Tra cứu & Giải trí`.
+2. **Trợ Lý Soạn Tin Nhắn Gửi Shop (`index.html`)**:
+   - Thẻ món dùng nút **`📝 Chọn vào mẫu tin`** (hoặc bộ đếm `− / +` khi đã chọn) kèm thanh nổi luôn hiển thị **`💬 Hỗ trợ soạn tin nhắn gửi Shop`** và gợi ý ưu đãi giao hàng theo số chai (`salesNudgeText`).
+   - Modal **`Soạn Tin Nhắn Gửi Góc Bếp Nhà Hení`** cho phép chọn khu vực 1 chạm (`AREA_CHIPS`), điền ghi chú tùy chọn (không bắt buộc, không lưu `localStorage`), xem trước mẫu tin (kèm `Tạm tính tham khảo` và thẻ `[sku_id]`), và bấm **`💬 Copy & Mở Zalo`** / **`💙 Copy & Mở Messenger`** / **`📋 Chỉ Copy`**.
+3. **Tab `Chat_Order_Log` & Động cơ Tự động Đồng bộ (`code.gs`)**:
+   - **Schema 10 cột (`A..J`)**: `A: Channel` (`Zalo`/`Messenger`/`Khác`) | `B: Raw_Message` | `C: Customer_Name` | `D: Customer_Phone` | `E: Customer_Address` | `F: Sync_Status` (`SYNCED`/`ERROR`/`DUPLICATE`/`FORCE`) | `G: Order_ID` | `H: Verified_Total` | `I: Sync_Note` | `J: Synced_At`.
+   - **Parser 3 tầng (`parseChatOrderMessage`)**: Bắt chính xác `[sku_id]` (Tầng 1), fallback đối chiếu tên không dấu qua `matchMenuItemByFuzzyName` (Tầng 2, đã xử lý `Đ/đ` trong `removeAccents()`), tự tách đa ngày giao, độ ngọt (`normalizeSweetness`) và ghi đè từ cột C–E.
+   - **Tự động hóa (`syncChatOrderLogs`, `onEditChatOrderLog`, `onOpen`)**: Thực thi dưới `LockService`, tính giá từ `Dim_Menu`, kiểm tra ngày nghỉ `Dim_Closures`, chống trùng đơn theo `Order_ID` và fingerprint trong ngày, ghi đồng bộ `Orders_Master` (Col J: `CHAT_ZALO` / `CHAT_MESSENGER`) + `Fact_Order_Items` + `Tracking`.
+
 
 

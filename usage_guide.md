@@ -1,7 +1,7 @@
 # TÀI LIỆU HƯỚNG DẪN VẬN HÀNH & QUẢN TRỊ (USAGE GUIDE) — GÓC BẾP NHÀ HENÍ
 
 > **Dành cho:** Chủ tiệm / Người quản lý bếp & vận hành (Mô hình doanh nghiệp 1 người — Không cần biết lập trình).  
-> **Cập nhật lần cuối:** 2026-11-27  
+> **Cập nhật lần cuối:** 2026-12-05  
 > **Link Web App Chính Thức (GitHub CDN):** [https://xjithemx.github.io/heni_webapp/](https://xjithemx.github.io/heni_webapp/)  
 > **Link Google Sheets Quản Trị:** [Mở Bảng Tính heni_webapp](https://docs.google.com/spreadsheets/d/1sjkxZS37_g-R3JowKI99AkaNTCb_HjhcAgrDAInrgb8/edit)
 
@@ -9,19 +9,18 @@
 
 ## 1. QUY TRÌNH VẬN HÀNH HẰNG NGÀY (DAILY AUTOMATION LOOP)
 
-Với hệ thống mới đã được tự động hóa, công việc mỗi ngày của bạn được rút gọn tối đa:
+Với hệ thống mới (`v4.0.0` — Thuần giới thiệu & Soạn tin nhắn Zalo/Messenger), công việc mỗi ngày của bạn được rút gọn tối đa:
 
-### 🌞 Ban ngày (Khách tự đặt hàng & Tra cứu)
-1. Khách mở link web, nhận thông báo bản tin tuần dạng **Pop-up tự động tắt sau 3.5 giây** (có nút **`✕`** đóng nhanh hoặc nút **`💌 Bản tin`** ở góc trên để xem lại). Trên thanh đầu trang còn có cụm nút tiện ích **Facebook**, **Mã QR thanh toán** (`images/momo.jpg` đã cập nhật bản mới) và **Liên hệ** (Hotline/Zalo **`0834983524`**, giờ chốt đơn **21h00**, & chính sách giao hàng 3 tầng: *Freeship mọi đơn tại tòa nhà Sonatus & Saigon Trade Center; Freeship từ 2 chai tại Bcons City & bán kính 3km quanh Bcons City; khu vực khác giao theo phí app thực tế và hỗ trợ phí ship giảm ngay 5% tổng bill cho đơn trên 3 chai tại Q.1, 2, 3, 4, 5, Bình Thạnh, Phú Nhuận, Thủ Đức & Đông Hòa, Dĩ An - Bình Dương, nhắn Zalo `0834983524` để nhận thêm ưu đãi*).
-2. Khách chọn món cho **Sáng Mai** hoặc **Đặt Trước Cả Tuần**, chọn **Độ ngọt** mong muốn ngay trên từng món (`🍯 Bình thường`, `🌿 Ít đường`, hoặc `🥥 Không đường` — mặc định là `Bình thường`) và bấm **Xác nhận đơn hàng**.
-3. Hệ thống tự động:
-   - Ghi đơn tổng vào tab **`Orders_Master`** (trạng thái mặc định: `Đã tiếp nhận`).
-   - Tách từng món vào tab **`Fact_Order_Items`**, **tự động điền cột `week` (`w1`, `w2`...)** ở Cột H và **tự động ghi nhận `Độ Ngọt`** ở Cột K để bạn dễ dàng lọc và theo dõi khẩu vị khách hàng.
-   - Gửi ngay 1 email xác nhận đơn hàng chi tiết (kèm độ ngọt từng món) cho khách.
-4. Khách muốn xem lại lịch sử đơn hoặc kiểm tra tiền sữa chốt tuần chỉ cần mở mục **Tra cứu & Giải trí** (nút kính lúp góc dưới phải), nhập **Tên** (VD: `Lan Anh`, `Bình Minh`), **Số điện thoại** (VD: `0901234567`), hoặc **Mã đơn** (`HN-751646`). Thông tin khách sẽ được che giấu một phần (Incognito Masking) để bảo vệ quyền riêng tư.
+### 🌞 Ban ngày (Khách chọn vị tạo mẫu tin nhắn & Tra cứu)
+1. Khách mở link web, nhận thông báo bản tin tuần dạng **Pop-up tự động tắt sau 3.5 giây** (có nút **`✕`** đóng nhanh hoặc nút **`💌 Bản tin`** ở góc trên để xem lại). Trên thanh đầu trang có cụm nút tiện ích **Facebook** và **Liên hệ** (Hotline/Zalo **`0834983524`**, giờ chốt lịch nấu **21h00**, & chính sách giao hàng 3 tầng).
+2. Khách xem **Menu Sáng Mai** hoặc **Thực Đơn Theo Ngày Trong Tuần**, chọn **Độ ngọt** mong muốn (`🍯 Bình thường`, `🌿 Ít đường`, hoặc `🥥 Không đường`) và bấm **`📝 Chọn vào mẫu tin`** (hoặc bấm thẳng thanh **`💬 Nhắn tin Shop`** ở cuối màn hình).
+3. Khách chọn nhanh khu vực nhận (Sonatus, Saigon Trade Center, Bcons City...) rồi bấm **`💬 Copy & Mở Zalo`** hoặc **`💙 Copy & Mở Messenger`** $\rightarrow$ hệ thống tự copy sẵn mẫu tin nhắn chuẩn có mã món (`[t3_s1]`), số chai và tạm tính tham khảo để khách chỉ cần **Dán & Gửi** cho shop.
+4. Khi khách chốt đơn trên Zalo/Messenger, bạn chỉ cần **Copy tin nhắn đó dán vào cột `Raw_Message` trên tab `Chat_Order_Log`** của Google Sheets:
+   - Hệ thống tự động tách từng món, tính đúng giá từ `Dim_Menu`, ghi đồng bộ vào **`Orders_Master`** và **`Fact_Order_Items`** (đầy đủ `week`, `Độ Ngọt`), sẵn sàng cho **Báo cáo Bếp 21h00** và **Bàn Giao Hàng Shipper (`?view=staff`)**!
+5. Khách muốn xem lại lịch sử đơn hoặc kiểm tra hóa đơn chốt tuần chỉ cần mở mục **Tra cứu & Giải trí** (nút kính lúp góc dưới phải), nhập **Tên** (4+ ký tự), **Số điện thoại** (6+ số), hoặc **Mã đơn** (`HN-xxxxxx`). Thông tin khách luôn được che giấu một phần (Incognito Masking) để bảo vệ quyền riêng tư.
 
 ### 🌙 Đúng 21h00 Mỗi Tối (Chốt Mẻ Nấu Sữa Tự Động Cho Bếp)
-1. **Trên Web**: Đúng 21h00, web tự động khóa đặt món cho sáng ngày mai và chuyển sang nhận đơn cho ngày kế tiếp.
+1. **Trên Web**: Đúng 21h00, web tự động chuyển lịch **Menu Sáng Mai** sang ngày nấu kế tiếp.
 2. **Báo cáo Bếp tự động gửi về Email**:
    - Đúng 21h00, hệ thống tự động gửi 1 email tiêu đề **`[Bếp Hení 21h00] Báo cáo nấu sữa giao Thứ ... — Tổng: XX chai`** về địa chỉ email quản trị bếp cấu hình trong tab `Dim_Config` hoặc `config.js` (và tài khoản Google triển khai Web App).
    - Trong email có sẵn **2 bảng rõ ràng**:
@@ -289,6 +288,31 @@ Sau khi code được cập nhật, chủ tiệm làm theo các bước sau đ�
 
 ### 3. Kết nối tự động Fanpage Facebook *(Đang tạm hoãn — On Hold)*
 * Tính năng tự động kéo bài viết từ Facebook qua Make.com hiện đang **tạm hoãn** do Make.com bảo trì hệ thống. Pop-up bản tin tuần vẫn hoạt động bình thường qua tab `Dim_Config` (`weekly_title`, `weekly_content`...) hoặc `config.js`.
+
+---
+
+## 📋 14. HƯỚNG DẪN ĐỒNG BỘ TỰ ĐỘNG TỪ TIN NHẮN ZALO / MESSENGER (`Chat_Order_Log` — `v4.0.0`)
+
+Từ phiên bản `v4.0.0`, website không có giỏ hàng mà giúp khách soạn sẵn **Mẫu tin nhắn** gửi qua Zalo / Messenger. Khi khách nhắn tin chốt đơn, bạn thao tác cực gọn trên Google Sheets:
+
+### Bước 1: Bật chế độ tự động đồng bộ khi dán (Chỉ làm 1 lần duy nhất)
+1. Sau khi dán [`code.gs`](./code.gs) bản mới vào Apps Script và lưu (**Ctrl + S**), bạn tải lại (F5) file Google Sheets **`heni_webapp`**.
+2. Trên thanh menu trên cùng của Google Sheets sẽ xuất hiện mục mới **`🌿 Bếp Hení`**.
+3. Bấm **`🌿 Bếp Hení`** $\rightarrow$ **`⚙️ Bật Tự Động Đồng Bộ Khi Dán (1 lần)`** $\rightarrow$ bấm Cho phép quyền nếu Google hỏi.
+
+### Bước 2: Cách dán tin nhắn chốt đơn mỗi ngày (Tốn 5 giây/đơn)
+1. Mở tab **`Chat_Order_Log`** trên Google Sheets **`heni_webapp`**.
+2. Tại dòng trống tiếp theo:
+   - **Cột A (`Channel`)**: Chọn `Zalo` hoặc `Messenger`.
+   - **Cột B (`Raw_Message`)**: **Dán (Ctrl+V)** nguyên văn mẫu tin nhắn khách gửi (hoặc chỉnh sửa số lượng nếu bạn vừa upsell thêm chai trên chat!).
+   - **Cột C (`Customer_Name`), D (`Customer_Phone`), E (`Customer_Address`)**: Chỉ cần gõ bổ sung nếu trong tin nhắn khách gửi bị thiếu tên, SĐT hoặc số tầng/phòng.
+3. Ngay khi nhấn Enter, cột F (`Sync_Status`) tự động chuyển thành **`SYNCED`**, cột G sinh mã **`HN-xxxxxx`**, và đơn hàng tự động xuất hiện ở `Orders_Master`, `Fact_Order_Items`, **Báo cáo Bếp 21h00** và **Bàn Giao Hàng Shipper (`?view=staff`)**!
+   - *(Nếu bạn chưa bật Trigger tự động ở Bước 1, chỉ cần bấm **`🌿 Bếp Hení` $\rightarrow$ `⚡ Đồng bộ Đơn từ Chat_Order_Log`**).*
+
+### Xử lý nhanh nếu cột F báo trạng thái đặc biệt:
+* **`ERROR`**: Đọc lý do ở cột I (`Sync_Note`) — ví dụ *Thiếu tên/địa chỉ khách*, *Ngày quán tạm nghỉ*, hoặc *Tên món bị gõ sai* $\rightarrow$ sửa lại ô đó là hệ thống tự đồng bộ lại ngay.
+* **`DUPLICATE`**: Hệ thống cảnh báo bạn vừa dán trùng 1 tin nhắn giống hệt đã đồng bộ trong ngày hôm nay (chống tạo đơn đúp). Nếu thực sự là 2 đơn khác nhau của cùng 1 khách, gõ chữ **`FORCE`** vào cột F (`Sync_Status`).
+
 
 
 

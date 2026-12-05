@@ -10,6 +10,9 @@ window.HENI_CONFIG = {
   ],
 
 
+  // 1b. Chế độ giao diện công khai ('chat_template' = Giới thiệu & Soạn tin nhắn Zalo/Messenger; trước v4.0.0 dùng 'direct_cart')
+  ORDER_MODE: 'chat_template',
+
   // 2. ID Google Sheets Database & Đường dẫn Google Apps Script Web App API
   // Khi chạy trên GitHub Pages, app tự động thử đồng bộ trực tiếp từ SHEET_ID (qua GViz JSONP)
   // hoặc qua GAS_API_URL (nếu đã dán URL Web App ".../exec" vào đây), và đối chiếu FALLBACK_ORDERS:
@@ -33,6 +36,7 @@ window.HENI_CONFIG = {
   // 4b. Thông tin Liên hệ, Mạng xã hội & Thời lượng Pop-up
   SOCIAL_LINKS: {
     facebookUrl: 'https://www.facebook.com/profile.php?id=61595353216988',
+    messengerUrl: 'https://m.me/61595353216988',
     facebookName: 'Góc Bếp Nhà Hení',
     contactPhone: '0834983524',
     popupDurationMs: 3500

@@ -31,7 +31,7 @@ function parseKcal(rawKcal) {
 // Helper: bỏ dấu tiếng Việt để tìm kiếm không phân biệt dấu
 function removeAccents(str) {
   if (!str) return '';
-  return str.toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  return str.toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd').trim();
 }
 
 // Helper: chuẩn hóa số điện thoại (xử lý scientific notation 3.795E8 và bỏ số 0 đầu)
@@ -50,11 +50,20 @@ function cleanPhone(val) {
 function normalizeSweetness(sweetness, sweetnessCode) {
   const codeRaw = (sweetnessCode || '').toString().trim().toLowerCase();
   const labelRaw = (sweetness || '').toString().trim().toLowerCase();
-  if (codeRaw === 'none' || labelRaw.indexOf('không ngọt') !== -1 || labelRaw.indexOf('khong ngot') !== -1 || labelRaw.indexOf('100%') !== -1) {
-    return { code: 'none', label: 'Không ngọt (100% vị tự nhiên)', shortLabel: 'Không ngọt' };
+  if (
+    codeRaw === 'none' ||
+    labelRaw.indexOf('không đường') !== -1 || labelRaw.indexOf('khong duong') !== -1 ||
+    labelRaw.indexOf('không ngọt') !== -1 || labelRaw.indexOf('khong ngot') !== -1 ||
+    labelRaw.indexOf('100%') !== -1
+  ) {
+    return { code: 'none', label: 'Không đường (100% vị tự nhiên)', shortLabel: 'Không đường' };
   }
-  if (codeRaw === 'less' || labelRaw.indexOf('ít ngọt') !== -1 || labelRaw.indexOf('it ngot') !== -1 || labelRaw.indexOf('giảm ngọt') !== -1) {
-    return { code: 'less', label: 'Ít ngọt (Giảm ngọt)', shortLabel: 'Ít ngọt' };
+  if (
+    codeRaw === 'less' ||
+    labelRaw.indexOf('ít đường') !== -1 || labelRaw.indexOf('it duong') !== -1 || labelRaw.indexOf('giảm đường') !== -1 ||
+    labelRaw.indexOf('ít ngọt') !== -1 || labelRaw.indexOf('it ngot') !== -1 || labelRaw.indexOf('giảm ngọt') !== -1
+  ) {
+    return { code: 'less', label: 'Ít đường (Giảm đường)', shortLabel: 'Ít đường' };
   }
   return { code: 'normal', label: 'Bình thường', shortLabel: 'Bình thường' };
 }
@@ -175,7 +184,13 @@ function doPost(e) {
     const payload = body.payload || body;
 
     if (action === 'processOrder') {
+      /* [LEGACY_CART_V3 - HIDDEN: Web chuyển sang Giới thiệu + Soạn tin nhắn Zalo/Messenger, không nhận đơn trực tiếp từ giỏ hàng web]
       return jsonResponse(processOrder(payload));
+      [/LEGACY_CART_V3] */
+      return jsonResponse({
+        success: false,
+        message: 'Website hiện chỉ hỗ trợ giới thiệu sản phẩm và tạo mẫu tin nhắn. Vui lòng nhắn trực tiếp qua Zalo hoặc Messenger của Góc Bếp Nhà Hení!'
+      });
     }
     if (action === 'staffWhoAmI') {
       return jsonResponse(staffWhoAmI(payload));
@@ -583,7 +598,8 @@ function generateUniqueOrderId(masterSheet) {
   return candidate;
 }
 
-// 5. Ghi Nhận Đơn Đặt Hàng (Chuẩn hóa 15 cột Orders_Master: A..O, Server-side Pricing & Anti-Injection)
+// 5. [LEGACY_CART_V3 - STANDBY] Ghi Nhận Đơn Đặt Hàng từ Giỏ hàng cũ (Chuẩn hóa 15 cột Orders_Master: A..O)
+// Giữ nguyên hàm để tham chiếu & có thể kích hoạt lại nếu cần; luồng hiện tại dùng Chat_Order_Log (Mục 9).
 function processOrder(orderData) {
   if (!orderData || !Array.isArray(orderData.items) || orderData.items.length === 0) {
     return { success: false, message: 'Giỏ hàng trống hoặc dữ liệu đơn hàng không hợp lệ.' };
@@ -2306,4 +2322,573 @@ function clearCacheAndForceAuth() {
   DriveApp.getRootFolder();
   UrlFetchApp.fetch(CONFIG.GITHUB_CONFIG_URL, { muteHttpExceptions: true });
   Logger.log('✅ Đã ép reset quyền & xóa cache init thành công! Quota gửi mail còn: ' + quota);
+}
+
+// ============================================================================
+// 9. TỰ ĐỘNG ĐỒNG BỘ ĐƠN TỪ TIN NHẮN CHAT (Tab Chat_Order_Log — v4.0.0)
+// ============================================================================
+
+function getOrCreateChatOrderLogSheet(ss) {
+  let sheet = ss.getSheetByName('Chat_Order_Log');
+  if (!sheet) {
+    sheet = ss.insertSheet('Chat_Order_Log');
+    sheet.appendRow([
+      'Channel',
+      'Raw_Message',
+      'Customer_Name',
+      'Customer_Phone',
+      'Customer_Address',
+      'Sync_Status',
+      'Order_ID',
+      'Verified_Total',
+      'Sync_Note',
+      'Synced_At'
+    ]);
+    sheet.getRange(1, 1, 1, 10).setFontWeight('bold').setBackground('#E8EFE6');
+    sheet.setFrozenRows(1);
+  }
+  try {
+    const rule = SpreadsheetApp.newDataValidation()
+      .requireValueInList(['Zalo', 'Messenger', 'Khác'], true)
+      .setAllowInvalid(true)
+      .build();
+    sheet.getRange(2, 1, 200, 1).setDataValidation(rule);
+  } catch (e) {}
+  return sheet;
+}
+
+function onOpen() {
+  try {
+    SpreadsheetApp.getUi()
+      .createMenu('🌿 Bếp Hení')
+      .addItem('⚡ Đồng bộ Đơn từ Chat_Order_Log', 'syncChatOrderLogs')
+      .addItem('⚙️ Bật Tự Động Đồng Bộ Khi Dán (1 lần)', 'setupChatOrderSyncTrigger')
+      .addSeparator()
+      .addItem('📊 Gửi Báo Cáo Bếp 21h00 Ngay', 'sendDailyKitchenReport')
+      .addToUi();
+  } catch (e) {}
+}
+
+function setupChatOrderSyncTrigger() {
+  const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
+  getOrCreateChatOrderLogSheet(ss);
+
+  const triggers = ScriptApp.getProjectTriggers();
+  triggers.forEach(t => {
+    if (t.getHandlerFunction() === 'onEditChatOrderLog') {
+      ScriptApp.deleteTrigger(t);
+    }
+  });
+
+  ScriptApp.newTrigger('onEditChatOrderLog')
+    .forSpreadsheet(ss)
+    .onEdit()
+    .create();
+
+  Logger.log('✅ Đã bật tự động đồng bộ khi dán tin nhắn vào tab Chat_Order_Log!');
+  try {
+    SpreadsheetApp.getUi().alert('✅ Đã bật tự động đồng bộ! Từ nay khi dán tin nhắn vào cột Raw_Message của tab Chat_Order_Log, hệ thống sẽ tự đẩy sang Orders_Master & Fact_Order_Items.');
+  } catch (e) {}
+}
+
+function onEditChatOrderLog(e) {
+  try {
+    if (!e || !e.range) return;
+    const sheet = e.range.getSheet();
+    if (!sheet || sheet.getName() !== 'Chat_Order_Log') return;
+
+    const row = e.range.getRow();
+    const col = e.range.getColumn();
+    if (row <= 1) return;
+
+    // Chỉ chạy khi sửa cột A..E (nhập/dán tin nhắn hoặc bổ sung tên/SĐT/địa chỉ) hoặc cột F gõ FORCE/RETRY
+    if (col <= 5 || col === 6) {
+      if (col === 6) {
+        const v = (e.range.getValue() || '').toString().trim().toUpperCase();
+        if (v !== 'FORCE' && v !== 'RETRY' && v !== 'PENDING') return;
+      }
+      syncChatOrderLogs();
+    }
+  } catch (err) {
+    logTracking({ action: 'chat_sync_trigger_err', details: err.toString() });
+  }
+}
+
+function getDefaultNextDeliveryDateInfo() {
+  const tz = (typeof Session !== 'undefined' && Session.getScriptTimeZone) ? (Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh') : 'Asia/Ho_Chi_Minh';
+  const now = new Date();
+  const hour = Number(Utilities.formatDate(now, tz, 'H')) || 0;
+  const d = new Date(now);
+  d.setDate(now.getDate() + (hour >= 21 ? 2 : 1));
+  if (d.getDay() === 0) d.setDate(d.getDate() + 1);
+  const dayNames = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+  const ddmm = Utilities.formatDate(d, tz, 'dd-MM');
+  const iso = Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+  return { label: `${dayNames[d.getDay()]} (${ddmm})`, iso: iso };
+}
+
+function resolveDeliveryDateInfo(rawDateText) {
+  const fallback = getDefaultNextDeliveryDateInfo();
+  const s = (rawDateText || '').toString().trim();
+  if (!s) return fallback;
+
+  const tz = (typeof Session !== 'undefined' && Session.getScriptTimeZone) ? (Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh') : 'Asia/Ho_Chi_Minh';
+  const now = new Date();
+  const curYear = Number(Utilities.formatDate(now, tz, 'yyyy')) || now.getFullYear();
+  const curMonth = Number(Utilities.formatDate(now, tz, 'M')) || (now.getMonth() + 1);
+  const dayNames = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+
+  // Định dạng ISO yyyy-mm-dd
+  const mIso = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (mIso) {
+    const yyyy = parseInt(mIso[1], 10);
+    const mm = parseInt(mIso[2], 10);
+    const dd = parseInt(mIso[3], 10);
+    const dt = new Date(yyyy, mm - 1, dd, 12, 0, 0);
+    const ddStr = String(dd).padStart(2, '0');
+    const mmStr = String(mm).padStart(2, '0');
+    return {
+      label: `${dayNames[dt.getDay()]} (${ddStr}-${mmStr})`,
+      iso: `${yyyy}-${mmStr}-${ddStr}`
+    };
+  }
+
+  // Định dạng dd-mm hoặc dd/mm (có thể kèm "Thứ x (dd-mm)")
+  const mDm = s.match(/(\d{1,2})[-/](\d{1,2})/);
+  if (mDm) {
+    const dd = parseInt(mDm[1], 10);
+    const mm = parseInt(mDm[2], 10);
+    const yyyy = (curMonth === 12 && mm === 1) ? (curYear + 1) : curYear;
+    const dt = new Date(yyyy, mm - 1, dd, 12, 0, 0);
+    const ddStr = String(dd).padStart(2, '0');
+    const mmStr = String(mm).padStart(2, '0');
+    return {
+      label: `${dayNames[dt.getDay()]} (${ddStr}-${mmStr})`,
+      iso: `${yyyy}-${mmStr}-${ddStr}`
+    };
+  }
+
+  return fallback;
+}
+
+function isPlaceholderText(val) {
+  const s = removeAccents(val || '');
+  if (!s) return true;
+  return (
+    s === '(khong co)' || s === 'khong co' ||
+    s === '(dien hoac de trong)' || s === 'dien hoac de trong' ||
+    s === '(khong bat buoc)' || s === 'khong bat buoc' ||
+    s === '-' || s === '--' || s === '---'
+  );
+}
+
+function matchMenuItemByFuzzyName(rawName, menuInfo) {
+  const normQuery = removeAccents(rawName).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!normQuery || normQuery.length < 3) return null;
+
+  const allItems = Object.keys(menuInfo.map || {}).map(k => menuInfo.map[k]);
+  let best = null;
+  let bestScore = 0;
+
+  for (let i = 0; i < allItems.length; i++) {
+    const item = allItems[i];
+    const normItem = removeAccents(item.name).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!normItem) continue;
+
+    if (normItem === normQuery) {
+      return item;
+    }
+    if (normItem.indexOf(normQuery) !== -1 || normQuery.indexOf(normItem) !== -1) {
+      const score = 0.8 + (item.active ? 0.1 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = item;
+      }
+      continue;
+    }
+
+    const qTokens = normQuery.split(' ').filter(t => t.length >= 2);
+    const iTokens = normItem.split(' ').filter(t => t.length >= 2);
+    if (qTokens.length > 0 && iTokens.length > 0) {
+      let overlap = 0;
+      qTokens.forEach(t => { if (iTokens.indexOf(t) !== -1) overlap++; });
+      const ratio = overlap / Math.max(qTokens.length, iTokens.length);
+      if (ratio >= 0.55) {
+        const score = ratio + (item.active ? 0.05 : 0);
+        if (score > bestScore) {
+          bestScore = score;
+          best = item;
+        }
+      }
+    }
+  }
+  return best;
+}
+
+function parseChatOrderMessage(rawText, menuInfo, overrides) {
+  const text = (rawText || '').toString().trim();
+  if (!text) {
+    return { success: false, error: 'Ô Raw_Message đang trống.' };
+  }
+
+  const ov = overrides || {};
+  const lines = text.split(/\r?\n/);
+  let currentDate = getDefaultNextDeliveryDateInfo();
+
+  let parsedName = '';
+  let parsedPhone = '';
+  let parsedAddress = '';
+  let parsedNote = '';
+  const items = [];
+  const unmatchedLines = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    if (/^[-=_*]{3,}$/.test(line)) continue;
+
+    const lineNoEmoji = line.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF•\-\*\+\s]+/u, '').trim();
+    const lineNorm = removeAccents(lineNoEmoji);
+
+    // Bỏ qua dòng tiêu đề & dòng tổng kết tham khảo
+    if (
+      lineNorm.indexOf('mau tin nhan') === 0 ||
+      lineNorm.indexOf('don sua hat') === 0 ||
+      lineNorm.indexOf('so luong:') === 0 ||
+      lineNorm.indexOf('tong:') === 0 ||
+      lineNorm.indexOf('tam tinh') === 0
+    ) {
+      continue;
+    }
+
+    // 1 & 2. Bắt dòng metadata (Ngày giao / Khách / SĐT / Địa chỉ / Ghi chú) không phụ thuộc dấu tiếng Việt
+    const skuMatch = line.match(/\[([a-z0-9_]+)\]/i);
+    const colonIdx = lineNoEmoji.indexOf(':');
+    if (colonIdx > 0 && colonIdx <= 30 && !skuMatch && !/^[•\-\*\+]/.test(line)) {
+      const keyNorm = removeAccents(lineNoEmoji.substring(0, colonIdx)).replace(/\s+/g, ' ').trim();
+      const valRaw = lineNoEmoji.substring(colonIdx + 1).trim();
+
+      if (/^(?:ngay giao|giao ngay|giao|ngay)$/.test(keyNorm)) {
+        currentDate = resolveDeliveryDateInfo(valRaw);
+        continue;
+      }
+      if (/^(?:khach hang|ten khach|khach|ten)$/.test(keyNorm)) {
+        if (!isPlaceholderText(valRaw)) parsedName = valRaw;
+        continue;
+      }
+      if (/^(?:sdt|so dien thoai|dien thoai|zalo)$/.test(keyNorm)) {
+        if (!isPlaceholderText(valRaw)) parsedPhone = valRaw;
+        continue;
+      }
+      if (/^(?:dia chi|giao tai|khu vuc)$/.test(keyNorm)) {
+        if (!isPlaceholderText(valRaw)) parsedAddress = valRaw;
+        continue;
+      }
+      if (/^(?:ghi chu|loi nhan|note)$/.test(keyNorm)) {
+        if (!isPlaceholderText(valRaw)) parsedNote = valRaw;
+        continue;
+      }
+    }
+
+    // 3. Bắt dòng món sữa: ưu tiên [sku_id] hoặc bullet / số lượng
+    const isBulletOrQty = /^[•\-\*\+]/.test(line) || /^\d+\s*(?:x|chai|lo)\b/i.test(lineNoEmoji) || /\bx\s*\d+\b/i.test(lineNoEmoji);
+    if (!skuMatch && !isBulletOrQty) {
+      continue;
+    }
+
+    // Tách số lượng
+    let qty = 1;
+    let cleanBody = line.replace(/^[•\-\*\+\s]+/, '').trim();
+    if (skuMatch) {
+      cleanBody = cleanBody.replace(skuMatch[0], '').trim();
+    }
+
+    const mQtyStart = cleanBody.match(/^(\d+)\s*(?:x|chai|lo)\b\s*[-:]?\s*/i) || cleanBody.match(/^(\d+)\s+(.+)$/);
+    if (mQtyStart) {
+      qty = parseInt(mQtyStart[1], 10) || 1;
+      if (mQtyStart[2] !== undefined) {
+        cleanBody = mQtyStart[2].trim();
+      } else {
+        cleanBody = cleanBody.substring(mQtyStart[0].length).trim();
+      }
+    } else {
+      const mQtyMid = cleanBody.match(/\b(?:x|sl\s*:?)\s*(\d+)\b/i) || cleanBody.match(/\b(\d+)\s*(?:x|chai|lo)\b/i);
+      if (mQtyMid) {
+        qty = parseInt(mQtyMid[1], 10) || 1;
+        cleanBody = cleanBody.replace(mQtyMid[0], '').trim();
+      }
+    }
+
+    if (qty < 1 || qty > 100) {
+      return { success: false, error: `Số lượng không hợp lệ (${qty}) ở dòng: "${line}"` };
+    }
+
+    // Tách độ ngọt
+    const sw = normalizeSweetness(cleanBody, '');
+    const dishNameCandidate = cleanBody
+      .split('|')[0]
+      .replace(/\(?(?:bình thường|binh thuong|ít ngọt|it ngot|ít đường|it duong|giảm ngọt|giam ngot|giảm đường|giam duong|không ngọt|khong ngot|không đường|khong duong|100% vị tự nhiên)\)?/gi, '')
+      .trim();
+
+    let menuItem = null;
+    if (skuMatch && menuInfo.map[skuMatch[1].trim()]) {
+      menuItem = menuInfo.map[skuMatch[1].trim()];
+    } else {
+      menuItem = matchMenuItemByFuzzyName(dishNameCandidate, menuInfo);
+    }
+
+    if (!menuItem) {
+      unmatchedLines.push(line);
+      continue;
+    }
+
+    const unitPrice = Number(menuItem.price) || 0;
+    items.push({
+      id: menuItem.id,
+      name: menuItem.name,
+      price: unitPrice,
+      quantity: qty,
+      deliveryDate: currentDate.label,
+      deliveryIso: currentDate.iso,
+      sweetness: sw.label,
+      sweetnessCode: sw.code
+    });
+  }
+
+  if (unmatchedLines.length > 0) {
+    return {
+      success: false,
+      error: `Không nhận diện được món trong Dim_Menu: ${unmatchedLines[0]}`
+    };
+  }
+  if (items.length === 0) {
+    return {
+      success: false,
+      error: 'Không tìm thấy món sữa nào hợp lệ trong tin nhắn.'
+    };
+  }
+
+  const channelLabel = (ov.channel || 'Zalo').toString().trim() || 'Zalo';
+  const finalName = (ov.name || parsedName || `Khách ${channelLabel}`).toString().trim();
+  const finalPhone = (ov.phone || parsedPhone || '').toString().trim();
+  const finalAddress = (ov.address || parsedAddress || '').toString().trim();
+
+  if (!ov.name && !parsedName && !finalPhone && !finalAddress) {
+    return {
+      success: false,
+      error: 'Thiếu thông tin khách hàng: hãy điền Tên (Cột C), SĐT (Cột D) hoặc Địa chỉ (Cột E).'
+    };
+  }
+
+  let verifiedTotal = 0;
+  items.forEach(it => { verifiedTotal += (Number(it.price) || 0) * (Number(it.quantity) || 1); });
+
+  return {
+    success: true,
+    order: {
+      channel: channelLabel,
+      name: finalName,
+      phone: finalPhone,
+      address: finalAddress,
+      note: parsedNote,
+      items: items,
+      total: verifiedTotal,
+      firstDeliveryIso: items[0].deliveryIso
+    }
+  };
+}
+
+function syncChatOrderLogs() {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    return { success: false, message: 'Hệ thống đang bận đồng bộ, vui lòng thử lại sau vài giây.' };
+  }
+
+  try {
+    const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
+    const logSheet = getOrCreateChatOrderLogSheet(ss);
+    const masterSheet = ss.getSheetByName('Orders_Master');
+    const factSheet = ss.getSheetByName('Fact_Order_Items');
+
+    if (!masterSheet || !factSheet) {
+      return { success: false, message: 'Thiếu tab Orders_Master hoặc Fact_Order_Items.' };
+    }
+
+    const rows = logSheet.getDataRange().getValues();
+    if (rows.length <= 1) {
+      return { success: true, syncedCount: 0, errorCount: 0 };
+    }
+
+    const menuInfo = getDimMenuSkuMap(ss);
+    const closures = getActiveClosures();
+    const tz = (typeof Session !== 'undefined' && Session.getScriptTimeZone) ? (Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh') : 'Asia/Ho_Chi_Minh';
+    const todayIso = getTodayIsoVn();
+
+    // Thu thập fingerprint các dòng đã SYNCED trong ngày để chống paste đúp
+    const existingFingerprints = {};
+    for (let i = 1; i < rows.length; i++) {
+      const st = (rows[i][5] || '').toString().trim().toUpperCase();
+      const oId = (rows[i][6] || '').toString().trim();
+      if (st === 'SYNCED' || oId) {
+        const syncAtIso = normalizeSheetDateIso(rows[i][9]);
+        if (!syncAtIso || syncAtIso === todayIso) {
+          const fp = removeAccents((rows[i][2] || '') + '|' + (rows[i][1] || ''));
+          if (fp) existingFingerprints[fp] = oId || 'SYNCED';
+        }
+      }
+    }
+
+    let syncedCount = 0;
+    let errorCount = 0;
+    let currentWeek = resolveCurrentWeekCode(factSheet);
+
+    for (let i = 1; i < rows.length; i++) {
+      const rowNum = i + 1;
+      const channel = (rows[i][0] || 'Zalo').toString().trim() || 'Zalo';
+      const rawMessage = (rows[i][1] || '').toString().trim();
+      const overrideName = (rows[i][2] || '').toString().trim();
+      const overridePhone = (rows[i][3] || '').toString().trim();
+      const overrideAddr = (rows[i][4] || '').toString().trim();
+      const syncStatus = (rows[i][5] || '').toString().trim().toUpperCase();
+      const existingOrderId = (rows[i][6] || '').toString().trim();
+
+      if (!rawMessage) continue;
+      if (syncStatus === 'SYNCED' || existingOrderId) continue;
+
+      const isForce = (syncStatus === 'FORCE');
+      const fp = removeAccents(overrideName + '|' + rawMessage);
+      if (!isForce && fp && existingFingerprints[fp]) {
+        logSheet.getRange(rowNum, 6, 1, 5).setValues([[
+          'DUPLICATE',
+          '',
+          '',
+          `Trùng với đơn đã đồng bộ hôm nay (${existingFingerprints[fp]}). Gõ FORCE vào cột F nếu muốn tạo đơn mới.`,
+          new Date()
+        ]]);
+        errorCount++;
+        continue;
+      }
+
+      const parsed = parseChatOrderMessage(rawMessage, menuInfo, {
+        channel: channel,
+        name: overrideName,
+        phone: overridePhone,
+        address: overrideAddr
+      });
+
+      if (!parsed.success) {
+        logSheet.getRange(rowNum, 6, 1, 5).setValues([[
+          'ERROR',
+          '',
+          '',
+          parsed.error,
+          new Date()
+        ]]);
+        errorCount++;
+        continue;
+      }
+
+      const ord = parsed.order;
+
+      // Kiểm tra lịch nghỉ Dim_Closures
+      let closureError = '';
+      if (closures.length > 0) {
+        for (let it of ord.items) {
+          for (let c of closures) {
+            if (c.dateFrom && (it.deliveryDate.includes(c.dateFrom) || it.deliveryIso === c.dateFrom)) {
+              closureError = `Ngày ${c.dateFrom} quán tạm nghỉ (${c.message || 'Shop tạm nghỉ'}).`;
+              break;
+            }
+          }
+          if (closureError) break;
+        }
+      }
+      if (closureError) {
+        logSheet.getRange(rowNum, 6, 1, 5).setValues([[
+          'ERROR',
+          '',
+          '',
+          closureError,
+          new Date()
+        ]]);
+        errorCount++;
+        continue;
+      }
+
+      const now = new Date();
+      const orderId = generateUniqueOrderId(masterSheet);
+      const safeName = sanitizeSheetCell(ord.name);
+      const safePhone = sanitizeSheetCell(ord.phone);
+      const safeAddr = sanitizeSheetCell(ord.address);
+      const safeNote = sanitizeSheetCell(ord.note);
+      const channelTag = 'CHAT_' + removeAccents(ord.channel).toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+      masterSheet.appendRow([
+        orderId,
+        now,
+        safeName,
+        safePhone,
+        '', // E: Email
+        safeAddr,
+        JSON.stringify(ord.items),
+        ord.total,
+        safeNote,
+        channelTag, // J: owner note (CHAT_ZALO / CHAT_MESSENGER)
+        '', // K: Status (chờ thanh toán)
+        '', // L: delivery_status
+        '', // M: delivered_at
+        '', // N: delivered_by
+        ord.firstDeliveryIso
+      ]);
+
+      const factRows = ord.items.map(it => [
+        orderId,
+        it.deliveryDate,
+        it.name,
+        it.id,
+        it.quantity,
+        safeName,
+        safePhone,
+        currentWeek,
+        '', // I: Status
+        '', // J: Feedback
+        it.sweetness // K: Độ Ngọt
+      ]);
+      if (factRows.length > 0) {
+        factSheet.getRange(factSheet.getLastRow() + 1, 1, factRows.length, factRows[0].length).setValues(factRows);
+      }
+
+      let totalBottles = 0;
+      const daySet = {};
+      ord.items.forEach(it => {
+        totalBottles += Number(it.quantity) || 0;
+        daySet[it.deliveryDate] = true;
+      });
+      const summaryNote = `${totalBottles} chai · ${Object.keys(daySet).length} ngày (${ord.channel})`;
+
+      logSheet.getRange(rowNum, 6, 1, 5).setValues([[
+        'SYNCED',
+        orderId,
+        ord.total,
+        summaryNote,
+        Utilities.formatDate(now, tz, 'dd/MM/yyyy HH:mm:ss')
+      ]]);
+
+      if (fp) existingFingerprints[fp] = orderId;
+      logTracking({
+        action: 'chat_order_synced',
+        details: `${orderId} [${ord.channel}] - ${ord.name} - ${totalBottles} chai (${ord.total}đ)`
+      });
+      syncedCount++;
+    }
+
+    return { success: true, syncedCount: syncedCount, errorCount: errorCount };
+  } catch (err) {
+    logTracking({ action: 'chat_order_sync_err', details: err.toString() });
+    return { success: false, message: 'Lỗi đồng bộ Chat_Order_Log: ' + err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
 }

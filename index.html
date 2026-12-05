@@ -8,7 +8,7 @@
     <link rel="icon" type="image/jpeg" href="./images/logo-only.jpg">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-    <script src="./config.js?v=3.0.1"></script>
+    <script src="./config.js?v=4.0.0"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <link
         href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@400;500;600&display=swap"
@@ -188,7 +188,7 @@
                     </transition>
                 </div>
 
-                <!-- 2. Payment QR Tooltip -->
+                <!-- [LEGACY_CART_V3 - HIDDEN: Ẩn nút Mã QR thanh toán trực tuyến trên web để thuần giới thiệu & tư vấn qua Zalo/Messenger]
                 <div class="relative" @mouseenter="openTooltip('qr')" @mouseleave="scheduleCloseTooltip">
                     <button type="button" @click="toggleTooltip('qr')"
                         :class="activeTooltip === 'qr' ? 'border-brand-green text-brand-green bg-brand-green/5' : 'border-gray-200/80 text-brand-dark bg-white hover:border-brand-green/50 hover:text-brand-green'"
@@ -222,6 +222,7 @@
                         </div>
                     </transition>
                 </div>
+                [/LEGACY_CART_V3] -->
 
                 <!-- 3. Contact & Delivery Info Tooltip -->
                 <div class="relative" @mouseenter="openTooltip('contact')" @mouseleave="scheduleCloseTooltip">
@@ -354,7 +355,7 @@
                         <div class="flex items-center gap-2.5">
                             <button type="button" @click="closeWeeklyPopup"
                                 class="flex-1 py-2.5 px-4 rounded-xl bg-brand-green text-white font-bold text-xs hover:bg-brand-dark transition-colors">
-                                Đặt sữa ngay
+                                Xem thực đơn hôm nay
                             </button>
                             <a :href="socialLinks.facebookUrl" target="_blank" rel="noopener noreferrer"
                                 class="py-2.5 px-4 rounded-xl bg-brand-bone text-brand-dark font-semibold text-xs hover:bg-gray-200 transition-colors">
@@ -375,10 +376,10 @@
                 class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-gray-200 pb-4">
                 <div>
                     <h2 class="text-3xl font-serif font-bold text-brand-dark mb-1">Menu Sáng Mai</h2>
-                    <p class="text-sm text-brand-green font-medium">Giao hàng: {{ nextDeliveryDate.label }}</p>
+                    <p class="text-sm text-brand-green font-medium">Lịch giao dự kiến: {{ nextDeliveryDate.label }}</p>
                 </div>
                 <div class="text-xs text-gray-500 bg-gray-100 px-3 py-1.5 rounded-full inline-block w-fit">
-                    Nhận order trước 21h00
+                    Chốt lịch nấu lúc 21h00
                 </div>
             </div>
 
@@ -389,7 +390,7 @@
                     <span class="text-2xl leading-none">🌿</span>
                     <div>
                         <p class="font-bold text-sm">Góc Bếp Tạm Nghỉ Giao Hàng {{ nextDeliveryDate.label }}</p>
-                        <p class="text-xs text-amber-700 mt-0.5">{{ nextDeliveryClosure.message || 'Quán tạm ngưng nhận đơn vào ngày này' }}</p>
+                        <p class="text-xs text-amber-700 mt-0.5">{{ nextDeliveryClosure.message || 'Quán tạm ngưng phục vụ vào ngày này' }}</p>
                     </div>
                 </div>
             </transition>
@@ -432,10 +433,28 @@
                                         100% vị hạt tự nhiên, không chà là/thốt nốt
                                     </p>
                                 </div>
+                                <!-- [LEGACY_CART_V3 - HIDDEN: Bỏ nút Thêm vào giỏ để tuân thủ quy định không giỏ hàng]
                                 <button :disabled="!!nextDeliveryClosure" @click="addToCart(item, nextDeliveryDate)"
                                     :class="nextDeliveryClosure ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-brand-bone text-brand-green hover:bg-brand-green hover:text-white active:scale-[0.98]'"
                                     class="mt-auto w-full py-2.5 rounded-xl font-semibold text-sm transition-colors">
                                     {{ nextDeliveryClosure ? 'Tạm ngưng nhận đơn' : 'Thêm vào giỏ' }}
+                                </button>
+                                [/LEGACY_CART_V3] -->
+                                <div v-if="!nextDeliveryClosure && getDraftQty(item, nextDeliveryDate) > 0"
+                                    class="mt-auto flex items-center justify-between gap-2 bg-brand-green/10 border border-brand-green/30 rounded-xl p-1.5">
+                                    <span class="text-[11px] font-bold text-brand-green pl-2">✓ Trong mẫu tin</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" @click="adjustDraftQty(item, nextDeliveryDate, -1)"
+                                            class="w-8 h-8 rounded-lg bg-white text-brand-dark font-bold shadow-xs hover:bg-gray-100 active:scale-95">−</button>
+                                        <span class="w-7 text-center font-bold text-xs text-brand-dark tabular-nums">{{ getDraftQty(item, nextDeliveryDate) }}</span>
+                                        <button type="button" @click="adjustDraftQty(item, nextDeliveryDate, 1)"
+                                            class="w-8 h-8 rounded-lg bg-brand-green text-white font-bold shadow-xs hover:bg-brand-dark active:scale-95">+</button>
+                                    </div>
+                                </div>
+                                <button v-else type="button" :disabled="!!nextDeliveryClosure" @click="addToMessageDraft(item, nextDeliveryDate)"
+                                    :class="nextDeliveryClosure ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-brand-bone text-brand-green hover:bg-brand-green hover:text-white active:scale-[0.98]'"
+                                    class="mt-auto w-full py-2.5 rounded-xl font-semibold text-sm transition-colors">
+                                    {{ nextDeliveryClosure ? 'Tạm ngưng phục vụ' : '📝 Chọn vào mẫu tin' }}
                                 </button>
                             </div>
                         </div>
@@ -474,10 +493,28 @@
                                         100% vị hạt tự nhiên, không chà là/thốt nốt
                                     </p>
                                 </div>
+                                <!-- [LEGACY_CART_V3 - HIDDEN: Bỏ nút Thêm vào giỏ để tuân thủ quy định không giỏ hàng]
                                 <button :disabled="!!nextDeliveryClosure" @click="addToCart(item, nextDeliveryDate)"
                                     :class="nextDeliveryClosure ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-brand-bone text-brand-gold hover:bg-brand-gold hover:text-white active:scale-[0.98]'"
                                     class="mt-auto w-full py-2.5 rounded-xl font-semibold text-sm transition-colors">
                                     {{ nextDeliveryClosure ? 'Tạm ngưng nhận đơn' : 'Thêm vào giỏ' }}
+                                </button>
+                                [/LEGACY_CART_V3] -->
+                                <div v-if="!nextDeliveryClosure && getDraftQty(item, nextDeliveryDate) > 0"
+                                    class="mt-auto flex items-center justify-between gap-2 bg-brand-gold/10 border border-brand-gold/30 rounded-xl p-1.5">
+                                    <span class="text-[11px] font-bold text-amber-800 pl-2">✓ Trong mẫu tin</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" @click="adjustDraftQty(item, nextDeliveryDate, -1)"
+                                            class="w-8 h-8 rounded-lg bg-white text-brand-dark font-bold shadow-xs hover:bg-gray-100 active:scale-95">−</button>
+                                        <span class="w-7 text-center font-bold text-xs text-brand-dark tabular-nums">{{ getDraftQty(item, nextDeliveryDate) }}</span>
+                                        <button type="button" @click="adjustDraftQty(item, nextDeliveryDate, 1)"
+                                            class="w-8 h-8 rounded-lg bg-brand-gold text-white font-bold shadow-xs hover:bg-amber-600 active:scale-95">+</button>
+                                    </div>
+                                </div>
+                                <button v-else type="button" :disabled="!!nextDeliveryClosure" @click="addToMessageDraft(item, nextDeliveryDate)"
+                                    :class="nextDeliveryClosure ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-brand-bone text-brand-gold hover:bg-brand-gold hover:text-white active:scale-[0.98]'"
+                                    class="mt-auto w-full py-2.5 rounded-xl font-semibold text-sm transition-colors">
+                                    {{ nextDeliveryClosure ? 'Tạm ngưng phục vụ' : '📝 Chọn vào mẫu tin' }}
                                 </button>
                             </div>
                         </div>
@@ -486,12 +523,11 @@
             </div>
         </section>
 
-        <!-- Lịch Pre-order Cả Tuần -->
+        <!-- Lịch Thực Đơn Theo Ngày Trong Tuần -->
         <section v-if="preOrderDates.length > 0" class="mb-12 bg-brand-bone p-6 md:p-8 rounded-3xl">
             <div class="mb-6 text-center">
-                <h2 class="text-3xl font-serif font-bold text-brand-dark mb-2">Lịch Đặt Trước Cả Tuần</h2>
-                <p class="text-sm text-gray-600 max-w-md mx-auto">Sắp xếp lịch uống sữa dinh dưỡng cho cả tuần. Tiệm nấu
-                    mới mỗi ngày theo đơn đặt trước.</p>
+                <h2 class="text-3xl font-serif font-bold text-brand-dark mb-2">Thực Đơn Theo Ngày Trong Tuần</h2>
+                <p class="text-sm text-gray-600 max-w-md mx-auto">Tham khảo lịch nấu sữa tươi mỗi ngày từ Thứ 2 – Thứ 7. Chọn vị yêu thích để soạn sẵn tin nhắn gửi tiệm.</p>
             </div>
 
             <div class="flex overflow-x-auto snap-x hide-scrollbar gap-3 mb-8 pb-2 px-1">
@@ -516,13 +552,13 @@
 
             <transition v-else name="fade" mode="out-in">
                 <div :key="activePreOrder.id" class="space-y-6">
-                    <!-- Thông báo Quán Tạm Nghỉ cho ngày pre-order được chọn -->
+                    <!-- Thông báo Quán Tạm Nghỉ cho ngày được chọn -->
                     <div v-if="activePreOrderClosure"
                         class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3 shadow-sm">
                         <span class="text-2xl leading-none">🌿</span>
                         <div>
                             <p class="font-bold text-sm">Góc Bếp Tạm Nghỉ Giao Hàng {{ activePreOrder.label || activePreOrder.dayName }}</p>
-                            <p class="text-xs text-amber-700 mt-0.5">{{ activePreOrderClosure.message || 'Quán tạm ngưng nhận đơn vào ngày này' }}</p>
+                            <p class="text-xs text-amber-700 mt-0.5">{{ activePreOrderClosure.message || 'Quán tạm ngưng phục vụ vào ngày này' }}</p>
                         </div>
                     </div>
 
@@ -560,10 +596,28 @@
                                     100% vị hạt tự nhiên, không chà là/thốt nốt
                                 </p>
                             </div>
+                            <!-- [LEGACY_CART_V3 - HIDDEN: Bỏ nút đặt hàng cũ]
                             <button :disabled="!!activePreOrderClosure" @click="addToCart(item, activePreOrder)"
                                 :class="activePreOrderClosure ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-gray-50 text-brand-dark hover:bg-brand-dark hover:text-white active:scale-[0.98]'"
                                 class="w-full py-2.5 rounded-xl font-semibold text-sm transition-colors">
                                 {{ activePreOrderClosure ? 'Tạm ngưng nhận đơn' : ('Đặt cho ' + activePreOrder.dayName) }}
+                            </button>
+                            [/LEGACY_CART_V3] -->
+                            <div v-if="!activePreOrderClosure && getDraftQty(item, activePreOrder) > 0"
+                                class="flex items-center justify-between gap-2 bg-brand-green/10 border border-brand-green/30 rounded-xl p-1.5">
+                                <span class="text-[11px] font-bold text-brand-green pl-2">✓ Đã chọn ({{ activePreOrder.dayName }})</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" @click="adjustDraftQty(item, activePreOrder, -1)"
+                                        class="w-8 h-8 rounded-lg bg-white text-brand-dark font-bold shadow-xs hover:bg-gray-100 active:scale-95">−</button>
+                                    <span class="w-7 text-center font-bold text-xs text-brand-dark tabular-nums">{{ getDraftQty(item, activePreOrder) }}</span>
+                                    <button type="button" @click="adjustDraftQty(item, activePreOrder, 1)"
+                                        class="w-8 h-8 rounded-lg bg-brand-green text-white font-bold shadow-xs hover:bg-brand-dark active:scale-95">+</button>
+                                </div>
+                            </div>
+                            <button v-else type="button" :disabled="!!activePreOrderClosure" @click="addToMessageDraft(item, activePreOrder)"
+                                :class="activePreOrderClosure ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-gray-50 text-brand-dark hover:bg-brand-dark hover:text-white active:scale-[0.98]'"
+                                class="w-full py-2.5 rounded-xl font-semibold text-sm transition-colors">
+                                {{ activePreOrderClosure ? 'Tạm ngưng phục vụ' : ('📝 Chọn cho ' + activePreOrder.dayName) }}
                             </button>
                         </div>
                     </div>
@@ -1242,7 +1296,7 @@
 
         <!-- FAB Kích hoạt Sidebar -->
         <button @click="isSidebarOpen = true"
-            class="fixed bottom-24 right-6 z-40 bg-white border border-brand-green text-brand-green p-4 rounded-full shadow-lg hover:bg-brand-green hover:text-white transition-all">
+            class="fixed bottom-28 right-5 z-40 bg-white border border-brand-green text-brand-green p-3.5 rounded-full shadow-lg hover:bg-brand-green hover:text-white transition-all">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -1347,7 +1401,8 @@
             </div>
         </transition>
 
-        <!-- Floating Cart Bar -->
+        <!-- [LEGACY_CART_V3 - HIDDEN: Ẩn toàn bộ Thanh Giỏ hàng & Checkout Modal để tuân thủ quy định pháp luật không dùng giỏ hàng/thanh toán trực tuyến]
+        [!-- Floating Cart Bar --]
         <transition name="fade">
             <div v-if="!isStaffView && totalItems > 0" class="fixed bottom-6 left-0 right-0 px-4 z-40">
                 <div
@@ -1369,7 +1424,7 @@
             </div>
         </transition>
 
-        <!-- Checkout Modal -->
+        [!-- Checkout Modal --]
         <transition name="fade">
             <div v-if="showCheckout"
                 class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center">
@@ -1423,7 +1478,7 @@
                             </transition-group>
                         </div>
 
-                        <!-- Form -->
+                        [!-- Form --]
                         <form @submit.prevent="submitOrder" class="space-y-5">
                             <div>
                                 <label class="block text-sm font-semibold text-brand-dark mb-1.5">Tên của bạn</label>
@@ -1531,6 +1586,180 @@
                                     </div>
                                 </div>
                                 <p v-else class="text-sm text-gray-400 italic">Đang tải thông tin thanh toán...</p>
+                            </div>
+                        </aside>
+                    </div>
+                </div>
+            </div>
+        </transition>
+        [/LEGACY_CART_V3] -->
+
+        <!-- v4.0.0: Thanh Nổi Hỗ Trợ Soạn Tin Nhắn Gửi Shop (Luôn sẵn sàng, KHÔNG phải giỏ hàng) -->
+        <transition name="fade">
+            <div v-if="!isStaffView" class="fixed bottom-4 left-0 right-0 px-4 z-40">
+                <div class="max-w-3xl mx-auto bg-brand-dark text-white rounded-2xl px-4 sm:px-6 py-3.5 shadow-2xl flex items-center justify-between gap-3 border border-white/10">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="bg-brand-green w-10 h-10 flex items-center justify-center rounded-full font-bold text-base shrink-0 shadow-inner">
+                            <span v-if="totalDraftBottles > 0" class="tabular-nums">{{ totalDraftBottles }}</span>
+                            <span v-else>💬</span>
+                        </div>
+                        <div class="min-w-0">
+                            <p v-if="totalDraftBottles > 0" class="font-bold text-sm sm:text-base leading-tight truncate">
+                                Đã chọn {{ totalDraftBottles }} chai · Tham khảo {{ formatPrice(totalDraftEstimatedPrice) }}
+                            </p>
+                            <p v-else class="font-bold text-sm sm:text-base leading-tight truncate">
+                                Hỗ trợ soạn tin nhắn gửi Shop
+                            </p>
+                            <p class="text-[11px] text-amber-200/95 truncate mt-0.5">
+                                {{ salesNudgeText }}
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button" @click="openMessageComposer"
+                        class="shrink-0 bg-white text-brand-dark px-4 sm:px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm hover:bg-brand-bone transition-transform active:scale-95 shadow-sm whitespace-nowrap">
+                        {{ totalDraftBottles > 0 ? '📝 Soạn & Gửi tin' : '💬 Nhắn tin Shop' }}
+                    </button>
+                </div>
+            </div>
+        </transition>
+
+        <!-- v4.0.0: Modal Trợ Lý Soạn Tin Nhắn Gửi Zalo / Messenger -->
+        <transition name="fade">
+            <div v-if="showMessageComposer" @click.self="closeMessageComposer"
+                class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center">
+                <div class="bg-brand-bone w-full max-w-4xl rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto flex flex-col">
+                    <div class="p-5 sm:p-6 border-b border-gray-200 flex justify-between items-start gap-3 sticky top-0 bg-brand-bone z-10">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-serif font-bold text-brand-dark">Soạn Tin Nhắn Gửi Góc Bếp Nhà Hení</h2>
+                            <p class="text-xs text-gray-500 mt-1">Chọn món yêu thích, sao chép mẫu tin nhắn và dán vào Zalo hoặc Messenger để tiệm tư vấn &amp; giao hàng nhé!</p>
+                        </div>
+                        <button type="button" @click="closeMessageComposer" aria-label="Đóng"
+                            class="w-9 h-9 shrink-0 flex items-center justify-center bg-gray-200 text-gray-600 rounded-full hover:bg-gray-300 transition-colors font-bold">✕</button>
+                    </div>
+
+                    <div class="p-5 sm:p-6 flex-1 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                        <!-- Cột trái: Danh sách món đã chọn & Tùy chọn thông tin nhanh -->
+                        <div class="space-y-5">
+                            <!-- Danh sách món đã chọn vào mẫu tin -->
+                            <div v-if="totalDraftBottles > 0" class="space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-xs font-bold uppercase tracking-widest text-gray-500">1. Các vị sữa đã chọn vào mẫu tin</h3>
+                                    <button type="button" @click="clearMessageDraft" class="text-[11px] text-gray-400 hover:text-red-500 underline">Xóa tất cả</button>
+                                </div>
+                                <div v-for="(items, deliveryLabel) in draftGroupedByDay" :key="deliveryLabel"
+                                    class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                                    <div class="flex items-center gap-2 mb-3 border-b border-gray-100 pb-2">
+                                        <span class="w-2 h-2 rounded-full bg-brand-green"></span>
+                                        <h4 class="text-xs font-bold text-brand-dark uppercase tracking-widest">Ngày {{ deliveryLabel }}</h4>
+                                    </div>
+                                    <div class="space-y-3">
+                                        <div v-for="item in items" :key="item.uniqueId" class="flex justify-between items-start gap-2">
+                                            <div class="flex-1 pr-2">
+                                                <p class="font-bold text-brand-dark text-sm mb-0.5">{{ item.name }}</p>
+                                                <p class="text-xs text-gray-500 mb-1.5">{{ formatPrice(item.price) }}</p>
+                                                <div class="flex flex-wrap gap-1">
+                                                    <button v-for="opt in SWEETNESS_OPTIONS" :key="opt.code" type="button"
+                                                        @click="changeDraftItemSweetness(item, opt.code)"
+                                                        :class="(item.sweetnessCode || 'normal') === opt.code ? opt.badgeClass + ' font-bold shadow-xs' : 'bg-gray-50 text-gray-400 border-gray-100 hover:text-gray-600'"
+                                                        class="text-[10px] px-2 py-0.5 rounded-full border transition-all">
+                                                        {{ opt.icon }} {{ opt.short }}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center gap-2 bg-brand-bone rounded-full px-2 py-1 mt-0.5 shrink-0">
+                                                <button type="button" @click="decreaseDraftItem(item)"
+                                                    class="w-7 h-7 rounded-full bg-white shadow-sm flex items-center justify-center text-brand-dark font-bold active:scale-95">−</button>
+                                                <span class="text-sm font-bold w-4 text-center text-brand-dark tabular-nums">{{ item.quantity }}</span>
+                                                <button type="button" @click="increaseDraftItem(item)"
+                                                    class="w-7 h-7 rounded-full bg-white shadow-sm flex items-center justify-center text-brand-dark font-bold active:scale-95">+</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Gợi ý chọn nhanh Menu Sáng Mai nếu khách chưa chọn món nào -->
+                            <div v-else class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm space-y-3">
+                                <h3 class="text-xs font-bold uppercase tracking-widest text-brand-green">1. Chọn nhanh món Menu Sáng Mai ({{ nextDeliveryDate ? nextDeliveryDate.label : '' }})</h3>
+                                <p class="text-xs text-gray-500">Chạm để thêm nhanh vào mẫu tin nhắn, hoặc bạn có thể gửi thẳng lời chào tư vấn bên phải:</p>
+                                <div v-if="nextDeliveryDate && !nextDeliveryClosure" class="space-y-2">
+                                    <button v-for="m in [...fullMenu[nextDeliveryDate.dayOfWeek].standard, ...fullMenu[nextDeliveryDate.dayOfWeek].premium]"
+                                        :key="'quick-'+m.id" type="button" @click="addToMessageDraft(m, nextDeliveryDate)"
+                                        class="w-full p-2.5 rounded-xl bg-brand-bone/60 hover:bg-brand-green/10 border border-gray-100 hover:border-brand-green/30 flex items-center justify-between gap-2 text-left transition-colors">
+                                        <span class="text-xs font-bold text-brand-dark truncate">+ {{ m.name }}</span>
+                                        <span class="text-[11px] font-bold text-brand-green shrink-0 tabular-nums">{{ formatPrice(m.price) }}</span>
+                                    </button>
+                                </div>
+                                <p v-else class="text-xs text-amber-700 italic">Ngày mai quán tạm nghỉ, bạn có thể đóng hộp này để chọn ngày khác trong tuần hoặc nhắn trực tiếp cho Shop nhé.</p>
+                            </div>
+
+                            <!-- 2. Chọn nhanh khu vực & ghi chú tùy chọn (Không bắt buộc) -->
+                            <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm space-y-3">
+                                <h3 class="text-xs font-bold uppercase tracking-widest text-gray-500">2. Khu vực &amp; Ghi chú (Không bắt buộc)</h3>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button v-for="chip in AREA_CHIPS" :key="chip.id" type="button"
+                                        @click="selectAreaChip(chip.value)"
+                                        :class="composerMeta.areaChip === chip.value ? 'bg-brand-green text-white border-brand-green font-bold' : 'bg-brand-bone text-brand-dark border-gray-200 hover:border-brand-green/40'"
+                                        class="px-3 py-1.5 rounded-full text-[11px] border transition-colors">
+                                        {{ chip.label }}
+                                    </button>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <input v-model="composerMeta.name" type="text" placeholder="👤 Tên của bạn (tùy chọn)"
+                                        class="w-full bg-brand-bone/50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-brand-green">
+                                    <input v-model="composerMeta.phone" type="tel" placeholder="📞 SĐT (tùy chọn)"
+                                        class="w-full bg-brand-bone/50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-brand-green">
+                                </div>
+                                <input v-model="composerMeta.address" type="text" placeholder="📍 Tòa nhà / Tầng / Địa chỉ giao (VD: Lầu 7 Sonatus...)"
+                                    class="w-full bg-brand-bone/50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-brand-green">
+                                <input v-model="composerMeta.note" type="text" placeholder="📝 Ghi chú cho Bếp (VD: Giao trước 9h sáng...)"
+                                    class="w-full bg-brand-bone/50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-brand-green">
+                            </div>
+                        </div>
+
+                        <!-- Cột phải: Xem trước mẫu tin & Nút Copy + Mở Zalo / Messenger -->
+                        <aside class="space-y-4 md:sticky md:top-4 self-start">
+                            <div class="bg-white rounded-2xl p-5 shadow-sm border border-brand-green/20 space-y-4">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="font-serif font-bold text-lg text-brand-dark">Mẫu Tin Nhắn Gửi Shop</h3>
+                                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-brand-green/10 text-brand-green">Tự động cập nhật</span>
+                                </div>
+
+                                <pre class="bg-brand-bone border border-gray-200 rounded-2xl p-3.5 text-xs text-brand-dark font-sans whitespace-pre-wrap leading-relaxed select-all max-h-64 overflow-y-auto">{{ generatedChatMessage }}</pre>
+
+                                <div class="space-y-2.5">
+                                    <button type="button" @click="copyAndOpenZalo"
+                                        class="w-full py-3.5 px-4 rounded-xl bg-brand-green hover:bg-brand-dark text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-[0.98]">
+                                        <span>💬</span>
+                                        <span>Copy &amp; Mở Zalo Gửi Shop ↗</span>
+                                    </button>
+                                    <button type="button" @click="copyAndOpenMessenger"
+                                        class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-[0.98]">
+                                        <span>💙</span>
+                                        <span>Copy &amp; Mở Messenger Gửi Shop ↗</span>
+                                    </button>
+                                    <button type="button" @click="copyChatMessage"
+                                        class="w-full py-2.5 px-4 rounded-xl bg-brand-bone hover:bg-gray-200 text-brand-dark font-bold text-xs flex items-center justify-center gap-1.5 transition-colors">
+                                        <span>📋</span>
+                                        <span>Chỉ Copy Mẫu Tin Nhắn</span>
+                                    </button>
+                                </div>
+
+                                <p class="text-[11px] text-gray-500 text-center leading-relaxed">
+                                    Sau khi bấm mở Zalo/Messenger, bạn chỉ cần <b>nhấn giữ ô nhập chữ → Dán (Paste) → Gửi</b> nhé!
+                                </p>
+                            </div>
+
+                            <div class="bg-white/80 border border-brand-green/15 rounded-2xl p-4 text-xs text-gray-600 space-y-1.5 leading-relaxed">
+                                <p class="font-bold text-brand-dark flex items-center gap-1.5">
+                                    <span>🛵</span>
+                                    <span>Chính sách giao hàng tham khảo</span>
+                                </p>
+                                <ul class="list-disc pl-4 space-y-1 text-[11px]">
+                                    <li><b>Freeship mọi đơn:</b> Tòa nhà <b>Sonatus</b> &amp; <b>Saigon Trade Center</b>.</li>
+                                    <li><b>Freeship từ 2 chai:</b> <b>Bcons City</b> &amp; bán kính <b>3km</b> quanh Bcons City.</li>
+                                    <li><b>Khu vực khác:</b> Giao theo phí app thực tế · <b>Hỗ trợ giảm 5% tổng bill khi giao app cho đơn trên 3 chai</b> (Q.1, 2, 3, 4, 5, Bình Thạnh, Phú Nhuận, Thủ Đức &amp; Đông Hòa, Dĩ An - Bình Dương).</li>
+                                </ul>
                             </div>
                         </aside>
                     </div>
@@ -1670,6 +1899,7 @@
                 // v2.8.0: Thông tin liên hệ, Facebook & Hover Tooltips
                 const socialLinks = ref({
                     facebookUrl: (cfg.SOCIAL_LINKS && cfg.SOCIAL_LINKS.facebookUrl) || 'https://www.facebook.com/profile.php?id=61595353216988',
+                    messengerUrl: (cfg.SOCIAL_LINKS && cfg.SOCIAL_LINKS.messengerUrl) || 'https://m.me/61595353216988',
                     facebookName: (cfg.SOCIAL_LINKS && cfg.SOCIAL_LINKS.facebookName) || 'Góc Bếp Nhà Hení',
                     contactPhone: (cfg.SOCIAL_LINKS && cfg.SOCIAL_LINKS.contactPhone) || '0834983524',
                     popupDurationMs: (cfg.SOCIAL_LINKS && Number(cfg.SOCIAL_LINKS.popupDurationMs)) || 3500
@@ -1809,6 +2039,7 @@
                     if (conf.video_thu_gian) relaxVideoId.value = conf.video_thu_gian;
                     if (conf.contact_phone !== undefined) socialLinks.value.contactPhone = String(conf.contact_phone).trim();
                     if (conf.facebook_url) socialLinks.value.facebookUrl = String(conf.facebook_url).trim();
+                    if (conf.messenger_url) socialLinks.value.messengerUrl = String(conf.messenger_url).trim();
                     if (conf.weekly_title !== undefined) {
                         weeklyBanner.value = {
                             enabled: String(conf.weekly_title).trim() !== '',
@@ -1857,11 +2088,23 @@
                 const nextDeliveryClosure = computed(() => getClosureForDate(nextDeliveryDate.value));
                 const activePreOrderClosure = computed(() => getClosureForDate(activePreOrder.value));
 
-                // Trạng thái giỏ hàng & Checkout v1 (Không lưu localStorage để đảm bảo quyền riêng tư khách hàng)
+                /* [LEGACY_CART_V3 - HIDDEN: Trạng thái giỏ hàng & Checkout cũ]
                 const cart = ref([]);
                 const showCheckout = ref(false);
                 const isSubmitting = ref(false);
                 const form = ref({ name: '', phone: '', email: '', address: '', note: '' });
+                [/LEGACY_CART_V3] */
+
+                // v4.0.0: Trạng thái Trợ lý Soạn Tin Nhắn Gửi Shop (KHÔNG lưu localStorage PII)
+                const draftItems = ref([]);
+                const showMessageComposer = ref(false);
+                const composerMeta = ref({ areaChip: '', name: '', phone: '', address: '', note: '' });
+                const AREA_CHIPS = [
+                    { id: 'sonatus', label: '🏢 Sonatus (Freeship)', value: 'Tòa nhà Sonatus' },
+                    { id: 'stc', label: '🏢 Saigon Trade Center (Freeship)', value: 'Saigon Trade Center' },
+                    { id: 'bcons', label: '🏙️ Bcons City (FS ≥2c)', value: 'Bcons City' },
+                    { id: 'other', label: '📍 Khu vực khác', value: 'Khu vực khác (nhờ shop kiểm tra ship)' }
+                ];
                 const toast = ref({ show: false, message: '' });
 
                 // Gửi log tracking nhẹ nhàng
@@ -1878,10 +2121,11 @@
                 };
 
                 onMounted(() => {
-                    // Lắng nghe phím Escape để đóng nhanh Sidebar, Giỏ hàng, Pop-up hoặc Tooltip
+                    // Lắng nghe phím Escape để đóng nhanh Sidebar, Hộp soạn tin, Pop-up hoặc Tooltip
                     window.addEventListener('keydown', (e) => {
                         if (e.key === 'Escape') {
-                            if (showCheckout.value) showCheckout.value = false;
+                            /* [LEGACY_CART_V3] if (showCheckout.value) showCheckout.value = false; [/LEGACY_CART_V3] */
+                            if (showMessageComposer.value) showMessageComposer.value = false;
                             if (isSidebarOpen.value) isSidebarOpen.value = false;
                             if (showWeeklyPopup.value) closeWeeklyPopup();
                             if (activeTooltip.value) activeTooltip.value = null;
@@ -2050,7 +2294,7 @@
                     selectedSweetnessMap.value = { ...selectedSweetnessMap.value, [key]: code || 'normal' };
                 };
 
-                // Xử lý giỏ hàng (v2.7.0: Grain tách theo item.id + dateObj.id + sweetnessCode)
+                /* [LEGACY_CART_V3 - HIDDEN: Xử lý giỏ hàng & Checkout cũ]
                 const addToCart = (item, dateObj) => {
                     const closure = getClosureForDate(dateObj);
                     if (closure) {
@@ -2115,6 +2359,7 @@
                 });
 
                 const toggleCheckout = () => { showCheckout.value = !showCheckout.value; };
+                [/LEGACY_CART_V3] */
 
                 const copyText = (val, label) => {
                     if (!val) return;
@@ -2146,6 +2391,7 @@
                     showToast(`Đã sao chép ${label || ''}: ${str} 📋`);
                 };
 
+                /* [LEGACY_CART_V3 - HIDDEN: Hàm gửi đơn hàng cũ qua API]
                 const submitOrder = () => {
                     if (cart.value.length === 0) return;
                     const phoneDigits = (form.value.phone || '').replace(/\D/g, '');
@@ -2197,6 +2443,202 @@
                         isSubmitting.value = false;
                         showToast('⚠️ Chưa cấu hình GAS_API_URL trong config.js nên đơn chưa được gửi về Sheet và chưa thể gửi email!', 6000);
                     }
+                };
+                [/LEGACY_CART_V3] */
+
+                // ==========================================
+                // v4.0.0: Trợ lý Soạn Tin Nhắn Gửi Shop (Zalo / Messenger)
+                // ==========================================
+                const getDraftUniqueId = (item, dateObj) => {
+                    const swCode = getSelectedSweetness(item, dateObj);
+                    return `${item.id}_${dateObj.id}_${swCode}`;
+                };
+
+                const getDraftQty = (item, dateObj) => {
+                    if (!item || !dateObj) return 0;
+                    const uid = getDraftUniqueId(item, dateObj);
+                    const found = draftItems.value.find(i => i.uniqueId === uid);
+                    return found ? found.quantity : 0;
+                };
+
+                const addToMessageDraft = (item, dateObj) => {
+                    const closure = getClosureForDate(dateObj);
+                    if (closure) {
+                        showToast(`🌿 ${closure.message || 'Ngày này quán tạm nghỉ phục vụ!'}`, 4000);
+                        return;
+                    }
+                    const swCode = getSelectedSweetness(item, dateObj);
+                    const swMeta = getSweetnessMeta(swCode);
+                    const baseDateKey = item.id + '_' + dateObj.id;
+                    const uniqueId = baseDateKey + '_' + swMeta.code;
+                    const existing = draftItems.value.find(i => i.uniqueId === uniqueId);
+                    if (existing) {
+                        existing.quantity++;
+                    } else {
+                        draftItems.value.push({
+                            ...item,
+                            baseDateKey,
+                            uniqueId,
+                            deliveryDate: dateObj.label,
+                            sweetness: swMeta.label,
+                            sweetnessCode: swMeta.code,
+                            quantity: 1
+                        });
+                    }
+                    showToast(`Đã đưa ${item.name} (${swMeta.short}) vào mẫu tin nhắn 📝`);
+                    sendTracking('draft_add_item', `${dateObj.label} - ${item.name} (${swMeta.short})`);
+                };
+
+                const adjustDraftQty = (item, dateObj, delta) => {
+                    const uid = getDraftUniqueId(item, dateObj);
+                    const found = draftItems.value.find(i => i.uniqueId === uid);
+                    if (!found) {
+                        if (delta > 0) addToMessageDraft(item, dateObj);
+                        return;
+                    }
+                    found.quantity += delta;
+                    if (found.quantity <= 0) {
+                        draftItems.value = draftItems.value.filter(i => i.uniqueId !== uid);
+                    }
+                };
+
+                const increaseDraftItem = (item) => { item.quantity++; };
+                const decreaseDraftItem = (item) => {
+                    item.quantity--;
+                    if (item.quantity <= 0) {
+                        draftItems.value = draftItems.value.filter(i => i.uniqueId !== item.uniqueId);
+                    }
+                };
+
+                const changeDraftItemSweetness = (draftItem, newCode) => {
+                    const swMeta = getSweetnessMeta(newCode);
+                    if ((draftItem.sweetnessCode || 'normal') === swMeta.code) return;
+                    const baseKey = draftItem.baseDateKey || draftItem.uniqueId.replace(/_(normal|less|none)$/, '');
+                    const newUniqueId = baseKey + '_' + swMeta.code;
+                    const duplicate = draftItems.value.find(i => i.uniqueId === newUniqueId && i !== draftItem);
+                    if (duplicate) {
+                        duplicate.quantity += draftItem.quantity;
+                        draftItems.value = draftItems.value.filter(i => i !== draftItem);
+                    } else {
+                        draftItem.baseDateKey = baseKey;
+                        draftItem.uniqueId = newUniqueId;
+                        draftItem.sweetness = swMeta.label;
+                        draftItem.sweetnessCode = swMeta.code;
+                    }
+                };
+
+                const clearMessageDraft = () => { draftItems.value = []; };
+
+                const totalDraftBottles = computed(() => draftItems.value.reduce((acc, it) => acc + (Number(it.quantity) || 0), 0));
+                const totalDraftEstimatedPrice = computed(() => draftItems.value.reduce((acc, it) => acc + ((Number(it.price) || 0) * (Number(it.quantity) || 0)), 0));
+
+                const draftGroupedByDay = computed(() => {
+                    const grouped = {};
+                    draftItems.value.forEach(item => {
+                        if (!grouped[item.deliveryDate]) grouped[item.deliveryDate] = [];
+                        grouped[item.deliveryDate].push(item);
+                    });
+                    return grouped;
+                });
+
+                const salesNudgeText = computed(() => {
+                    const count = totalDraftBottles.value;
+                    if (count === 0) return 'Chọn món trên menu hoặc bấm để tạo mẫu tin nhắn nhanh';
+                    if (count === 1) return '💡 Chọn thêm 1 chai để Freeship Bcons City (từ 2 chai) nhé!';
+                    if (count <= 3) return '🎁 Từ 4 chai (trên 3 chai) được hỗ trợ giảm 5% tổng bill giao app!';
+                    return '🎉 Đủ điều kiện hỗ trợ giảm 5% tổng bill khi giao app!';
+                });
+
+                const selectAreaChip = (val) => {
+                    if (composerMeta.value.areaChip === val) {
+                        composerMeta.value.areaChip = '';
+                    } else {
+                        composerMeta.value.areaChip = val;
+                    }
+                };
+
+                const openMessageComposer = () => { showMessageComposer.value = true; };
+                const closeMessageComposer = () => { showMessageComposer.value = false; };
+
+                const generatedChatMessage = computed(() => {
+                    const m = composerMeta.value || {};
+                    const addrCombined = [m.areaChip, (m.address || '').trim()].filter(Boolean).join(' - ');
+                    const nameStr = (m.name || '').trim();
+                    const phoneStr = (m.phone || '').trim();
+                    const noteStr = (m.note || '').trim();
+
+                    if (totalDraftBottles.value === 0) {
+                        const greetLines = [
+                            '🌿 Chào Góc Bếp Nhà Hení, mình muốn nhờ shop tư vấn sữa hạt hôm nay ạ!',
+                            addrCombined ? `📍 Khu vực: ${addrCombined}` : null,
+                            nameStr ? `👤 Tên: ${nameStr}` : null,
+                            phoneStr ? `📞 SĐT: ${phoneStr}` : null,
+                            noteStr ? `📝 Ghi chú: ${noteStr}` : null
+                        ].filter(Boolean);
+                        return greetLines.join('\n');
+                    }
+
+                    const lines = [
+                        '🌿 MẪU TIN NHẮN GỬI GÓC BẾP NHÀ HENÍ',
+                        '------------------------------'
+                    ];
+                    const grouped = draftGroupedByDay.value;
+                    Object.keys(grouped).forEach(dayLabel => {
+                        lines.push(`📅 Giao: ${dayLabel}`);
+                        grouped[dayLabel].forEach(it => {
+                            const swShort = getSweetnessMeta(it.sweetnessCode || it.sweetness).short;
+                            lines.push(`• ${it.quantity}x ${it.name} | ${swShort} [${it.id}]`);
+                        });
+                    });
+                    lines.push('------------------------------');
+                    lines.push(`🥛 Số lượng: ${totalDraftBottles.value} chai | Tạm tính tham khảo: ${Number(totalDraftEstimatedPrice.value || 0).toLocaleString('vi-VN')}đ`);
+                    lines.push(`👤 Khách: ${nameStr || '(Điền hoặc để trống)'}`);
+                    lines.push(`📞 SĐT: ${phoneStr || '(Điền hoặc để trống)'}`);
+                    lines.push(`📍 Giao tại: ${addrCombined || '(Điền hoặc để trống)'}`);
+                    lines.push(`📝 Ghi chú: ${noteStr || '(Không có)'}`);
+                    return lines.join('\n');
+                });
+
+                const copySilent = (str) => {
+                    try {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(str).catch(() => fallbackCopy(str, 'mẫu tin nhắn'));
+                            return;
+                        }
+                    } catch (e) {}
+                    const ta = document.createElement('textarea');
+                    ta.value = str;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                };
+
+                const copyChatMessage = () => {
+                    const text = generatedChatMessage.value;
+                    copySilent(text);
+                    showToast('Đã copy mẫu tin nhắn! Bạn chỉ cần Dán & Gửi cho Hení nhé 📋', 4000);
+                    sendTracking('generate_chat_order', `copy | ${totalDraftBottles.value} chai`);
+                };
+
+                const copyAndOpenZalo = () => {
+                    const text = generatedChatMessage.value;
+                    copySilent(text);
+                    showToast('Đã copy mẫu tin! Đang mở Zalo — bạn chỉ cần nhấn Dán & Gửi nhé 💚', 5000);
+                    sendTracking('generate_chat_order', `zalo | ${totalDraftBottles.value} chai`);
+                    const phone = (socialLinks.value.contactPhone || '0834983524').replace(/\D/g, '');
+                    window.open(`https://zalo.me/${phone}`, '_blank', 'noopener,noreferrer');
+                };
+
+                const copyAndOpenMessenger = () => {
+                    const text = generatedChatMessage.value;
+                    copySilent(text);
+                    showToast('Đã copy mẫu tin! Đang mở Messenger — bạn chỉ cần nhấn Dán & Gửi nhé 💙', 5000);
+                    sendTracking('generate_chat_order', `messenger | ${totalDraftBottles.value} chai`);
+                    const mUrl = socialLinks.value.messengerUrl || 'https://m.me/61595353216988';
+                    window.open(mUrl, '_blank', 'noopener,noreferrer');
                 };
 
                 // Tra cứu đơn hàng thông minh: hỗ trợ tìm theo Tên Khách, SĐT hoặc Mã Đơn
@@ -3175,12 +3617,22 @@
 
                 return {
                     fullMenu, nextDeliveryDate, preOrderDates, activePreOrder, isLoadingMenu,
-                    cart, storeImages, imageError, showCheckout, isSubmitting, form, toast,
+                    storeImages, imageError, toast,
                     isSidebarOpen, searchQuery, searchStatus, searchResults, groupedResults, paymentInfo,
                     weeklyBanner, relaxVideoEmbedUrl, onLogoError,
-                    addToCart, increaseItem, decreaseItem, toggleCheckout, submitOrder, searchOrder,
-                    totalItems, totalPrice, formatPrice, cartGroupedByDay,
+                    searchOrder, formatPrice,
                     getImageUrl, handleImageFallback, copyText,
+                    /* [LEGACY_CART_V3 - HIDDEN]
+                    cart, showCheckout, isSubmitting, form,
+                    addToCart, increaseItem, decreaseItem, toggleCheckout, submitOrder,
+                    totalItems, totalPrice, cartGroupedByDay, changeCartItemSweetness,
+                    [/LEGACY_CART_V3] */
+                    // V4.0.0 Chat Message Composer:
+                    draftItems, showMessageComposer, composerMeta, AREA_CHIPS,
+                    getDraftQty, addToMessageDraft, adjustDraftQty, increaseDraftItem, decreaseDraftItem,
+                    changeDraftItemSweetness, clearMessageDraft, totalDraftBottles, totalDraftEstimatedPrice,
+                    draftGroupedByDay, salesNudgeText, selectAreaChip, openMessageComposer, closeMessageComposer,
+                    generatedChatMessage, copyChatMessage, copyAndOpenZalo, copyAndOpenMessenger,
                     // V2.5.0 Additions:
                     activeClosures, getClosureForDate, nextDeliveryClosure, activePreOrderClosure,
                     isStaffView, openStaffView, closeStaffView, staffUser, staffToken, staffManualEmail, staffManualPin,
@@ -3196,7 +3648,6 @@
                     toggleScheduleExpand,
                     // V2.7.0 Sweetness Customization:
                     SWEETNESS_OPTIONS, getSweetnessMeta, getSelectedSweetness, setSelectedSweetness,
-                    changeCartItemSweetness,
                     // V2.8.0 Unified Hero, Weekly Popup & Hover Tooltips:
                     socialLinks, activeTooltip, openTooltip, cancelCloseTooltip, scheduleCloseTooltip, toggleTooltip,
                     showWeeklyPopup, weeklyPopupPaused, weeklyPopupProgress, closeWeeklyPopup,

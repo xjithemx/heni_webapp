@@ -7,13 +7,13 @@
 
 ## 📌 1. TÓM TẮT NHANH DỰ ÁN (PROJECT BRIEF)
 
-**Góc Bếp Nhà Hení** là hệ thống Web App đặt sữa hạt tươi nấu mới mỗi sáng, được thiết kế chuyên biệt cho **mô hình doanh nghiệp 1 người vận hành (Solo-Founder)** với triết lý:
-* **Giữ nguyên 100% thiết kế nguyên bản**: Giao diện ấm cúng (`#F9F8F6`, `#4F6B4A`, `#C49A45`, `#2C3D29`), cặp font *Playfair Display* & *DM Sans*, bố cục trực quan gồm **Menu Sáng Mai**, **Lịch Đặt Trước Cả Tuần**, **Giỏ Hàng Đa Ngày** và **Sidebar Tra Cứu & Giải Trí**.
-* **Kiến trúc Hybrid Siêu Tốc (GitHub CDN + Google Sheets DB)**:
-  - Toàn bộ giao diện (`index.html`), cấu hình nhanh (`config.js`) và kho 22 hình ảnh (`images/`) được phục vụ trực tiếp trên **GitHub Pages CDN**, giúp mở trang và hiển thị ảnh tức thì trong **0.1 giây**, xóa bỏ hoàn toàn lỗi giới hạn băng thông và độ trễ Base64 của Google Drive.
-  - Dữ liệu thực đơn (`Dim_Menu`), cấu hình thông báo tuần (`Dim_Config`), thanh toán (`payment_method`) và đơn hàng (`Orders_Master`, `Fact_Order_Items`) vẫn đồng bộ 2 chiều với **Google Sheets** qua Google Apps Script (`code.gs`).
+**Góc Bếp Nhà Hení** là Website giới thiệu thực đơn sữa hạt tươi nấu mới mỗi ngày kết hợp **Trợ lý Soạn Tin Nhắn Zalo/Messenger 1 chạm**, được thiết kế chuyên biệt cho **mô hình doanh nghiệp 1 người vận hành (Solo-Founder)** với triết lý:
+* **Tuân thủ Pháp lý & Giữ nguyên 100% Bản sắc Giao diện**: Giao diện ấm cúng (`#F9F8F6`, `#4F6B4A`, `#C49A45`, `#2C3D29`), cặp font *Playfair Display* & *DM Sans*. Website **không có giỏ hàng và không thanh toán trực tuyến** (`ORDER_MODE: 'chat_template'`), giúp khách chọn vị sữa & độ ngọt để tạo mẫu tin nhắn gửi thẳng shop qua **Zalo / Messenger**.
+* **Kiến trúc Hybrid Siêu Tốc (GitHub CDN + Google Sheets DB + Chat Log Auto-Sync)**:
+  - Toàn bộ giao diện (`index.html`), cấu hình nhanh (`config.js`) và kho 22 hình ảnh (`images/`) được phục vụ trực tiếp trên **GitHub Pages CDN** (mở trang tức thì trong **0.1 giây**).
+  - Chủ tiệm chỉ cần dán mẫu tin nhắn đã chốt trên Zalo/Messenger vào tab **`Chat_Order_Log`**, Google Apps Script (`code.gs`) sẽ tự động phân tích và đồng bộ sang `Orders_Master` & `Fact_Order_Items` để chạy **Báo cáo bếp 21h00** và **Bàn Giao Hàng Shipper (`?view=staff`)**.
 * **Quyền riêng tư tuyệt đối (Privacy-First)**: Không lưu thông tin cá nhân của khách hàng vào trình duyệt (`localStorage`).
-* **Tự động hóa Bếp 20h00 (Daily Kitchen Dispatch)**: Đúng 20h00 mỗi tối, hệ thống tự động tổng hợp số chai cần nấu cho ngày mai + danh sách khách hàng/địa chỉ/ghi chú và gửi báo cáo về email cấu hình bảo mật trong `Dim_Config` / `config.js` (hoặc tài khoản Google triển khai Web App).
+* **Tự động hóa Bếp 21h00 (Daily Kitchen Dispatch)**: Đúng 21h00 mỗi tối, hệ thống tự động tổng hợp số chai cần nấu cho ngày mai (phân rã theo độ ngọt) + danh sách khách hàng gửi về email quản trị viên bếp.
 
 ---
 
@@ -23,13 +23,28 @@
 | :--- | :--- |
 | **[`README.md`](./README.md)** | Tóm tắt nhanh dự án (Project Brief) và lưu trữ **Lịch sử cập nhật chi tiết (Detailed Changelog)** qua từng phiên bản. |
 | **[`prd.md`](./prd.md)** | **Product Requirements Document**: Đặc tả toàn diện kiến trúc kỹ thuật, mô hình dữ liệu Google Sheets, luồng nghiệp vụ và đặc tả từng tính năng. |
-| **[`usage_guide.md`](./usage_guide.md)** | **Hướng dẫn Vận hành & Quản trị**: Sổ tay cầm tay chỉ việc cho chủ tiệm 1 người (cách sửa menu, đổi giá, đổi thông báo tuần, gạch nợ, thêm email báo cáo bếp, cập nhật Apps Script). |
+| **[`usage_guide.md`](./usage_guide.md)** | **Hướng dẫn Vận hành & Quản trị**: Sổ tay cầm tay chỉ việc cho chủ tiệm 1 người (cách sửa menu, dán tin nhắn vào `Chat_Order_Log`, gạch nợ, cập nhật Apps Script). |
 | **[`AGENTS.md`](./AGENTS.md)** | **Quy chuẩn bắt buộc cho AI Agents / Developers**: Quy định nguyên tắc thiết kế, bảo vệ kiến trúc và **luật bắt buộc cập nhật đồng thời 3 file (`prd.md`, `usage_guide.md`, `README.md`) sau mỗi lần thay đổi**. |
-| **[`config.js`](./config.js)** | File cấu hình nhanh trên GitHub (thêm email nhận báo cáo 20h00, đổi banner thông báo tuần, cấu hình `GAS_API_URL`, thực đơn dự phòng). |
+| **[`config.js`](./config.js)** | File cấu hình nhanh trên GitHub (`ORDER_MODE`, `messengerUrl`, `WEEKLY_BANNER`, `GAS_API_URL`, thực đơn dự phòng). |
 
 ---
 
 ## 🕒 3. LỊCH SỬ CẬP NHẬT & NÂNG CẤP CHI TIẾT (DETAILED CHANGELOG)
+
+### [v4.0.0] — 2026-12-05: Chuyển Đổi Sang Trang Giới Thiệu + Trợ Lý Soạn Tin Nhắn Zalo/Messenger & Auto-Sync `Chat_Order_Log`
+* **Nguyên nhân & Mục tiêu**: Tuân thủ quy định pháp luật về website giới thiệu sản phẩm (**tuyệt đối không hiển thị giỏ hàng, icon/chữ giỏ hàng hay chức năng đặt hàng/thanh toán trực tuyến trên web**), đồng thời tối ưu tỷ lệ chốt đơn qua kênh chat Zalo/Messenger và giữ nguyên 100% hệ thống hậu cần tự động.
+* **Bảo toàn Code Cũ (Zero-Delete Archival — `[LEGACY_CART_V3]`) ([`index.html`](./index.html), [`code.gs`](./code.gs))**:
+  - Comment bảo tồn nguyên vẹn (không xóa) toàn bộ nút *Thêm vào giỏ*, `Floating Cart Bar`, `Checkout Modal`, nút `💳 Mã QR` trên Header, state/hàm giỏ hàng cũ và route `processOrder` trong `doPost` dưới thẻ **`[LEGACY_CART_V3]`**.
+  - Giữ nguyên 100% giao diện Bàn Giao Hàng (`?view=staff`) và Sidebar `Tra cứu & Giải trí`.
+* **Frontend Catalog & Trợ Lý Soạn Tin Nhắn ([`index.html`](./index.html), [`config.js`](./config.js))**:
+  - Cập nhật `ORDER_MODE: 'chat_template'` và `SOCIAL_LINKS.messengerUrl` (`https://m.me/61595353216988`) trong [`config.js`](./config.js).
+  - Thẻ món chuyển sang **`📝 Chọn vào mẫu tin`** (kèm bộ đếm `− / +` khi đã chọn); bổ sung thanh nổi luôn sẵn sàng **`💬 Hỗ trợ soạn tin nhắn gửi Shop`** kèm gợi ý ưu đãi giao hàng theo số chai (`salesNudgeText`).
+  - Modal **`Soạn Tin Nhắn Gửi Góc Bếp Nhà Hení`**: Chọn khu vực 1 chạm (`AREA_CHIPS`), ghi chú tùy chọn (không bắt buộc, không lưu `localStorage`), Live Preview mẫu tin chuẩn có `[sku_id]` và `Tạm tính tham khảo`, cùng 3 nút **`💬 Copy & Mở Zalo`**, **`💙 Copy & Mở Messenger`**, **`📋 Chỉ Copy`**.
+* **Backend Parser & Auto-Sync Tab `Chat_Order_Log` ([`code.gs`](./code.gs) & Google Sheets)**:
+  - Khởi tạo tab **`Chat_Order_Log`** (10 cột `A..J`: `Channel`, `Raw_Message`, `Customer_Name`, `Customer_Phone`, `Customer_Address`, `Sync_Status`, `Order_ID`, `Verified_Total`, `Sync_Note`, `Synced_At`).
+  - Bổ sung menu Google Sheets **`🌿 Bếp Hení` (`onOpen`)**, trigger tự đồng bộ khi dán **`onEditChatOrderLog` (`setupChatOrderSyncTrigger`)**, hàm **`syncChatOrderLogs()`** và parser 3 tầng **`parseChatOrderMessage()`** (bắt `[sku_id]`, fallback fuzzy tên món không dấu kể cả chữ `Đ/đ`, chuẩn hóa độ ngọt `ít đường` / `không đường`, kiểm tra `Dim_Closures`, giá từ `Dim_Menu`, chống trùng đơn trong ngày & `LockService`).
+
+---
 
 ### [v3.2.0] — 2026-11-27: Đăng Nhập Tên Ngắn, CRM Khách Bán Thêm & Hybrid Server Sync Bài Post Facebook
 * **Đăng nhập Nhân sự bằng Tên ngắn / Username / Email & Phân quyền `Owner` / `Bếp` ([`code.gs`](./code.gs), [`index.html`](./index.html))**:
