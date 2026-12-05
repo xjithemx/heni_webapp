@@ -277,12 +277,12 @@
                     </transition>
                 </div>
 
-                <!-- 4. Reopen Weekly Popup Button -->
+                <!-- 4. Reopen Quick Guide Popup Button -->
                 <button v-if="weeklyBanner.enabled && weeklyBanner.title" type="button" @click="reopenWeeklyPopup"
-                    title="Xem lại bản tin tuần"
+                    title="Xem lại hướng dẫn nhanh"
                     class="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-brand-gold/10 border border-brand-gold/30 text-xs font-semibold text-brand-dark hover:bg-brand-gold/20 transition-colors min-h-[36px]">
                     <span>💌</span>
-                    <span class="hidden sm:inline">Bản tin</span>
+                    <span class="hidden sm:inline">Hướng dẫn</span>
                 </button>
             </div>
         </header>
@@ -320,14 +320,14 @@
             </div>
         </section>
 
-        <!-- Weekly Banner Pop-up Modal (Tự động tắt sau 3.5 giây, tạm dừng khi rê chuột) -->
+        <!-- Welcome & Quick Guide Pop-up Modal (Tự động tắt sau 5 giây, tạm dừng khi rê chuột) -->
         <transition name="popup">
             <div v-if="showWeeklyPopup && weeklyBanner.enabled && weeklyBanner.title"
                 @click.self="closeWeeklyPopup"
                 class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
                 <div @mouseenter="pauseWeeklyPopup" @mouseleave="resumeWeeklyPopup"
                     class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-brand-green/20 relative overflow-hidden">
-                    <!-- Thanh tiến trình đếm ngược 3.5s -->
+                    <!-- Thanh tiến trình đếm ngược 5s -->
                     <div class="h-1 w-full bg-brand-bone">
                         <div class="h-full bg-brand-green transition-[width] duration-75 ease-linear"
                             :style="{ width: weeklyPopupProgress + '%' }"></div>
@@ -352,18 +352,24 @@
                             <span>{{ weeklyBanner.footer }}</span>
                         </div>
 
-                        <div class="flex items-center gap-2.5">
-                            <button type="button" @click="closeWeeklyPopup"
-                                class="flex-1 py-2.5 px-4 rounded-xl bg-brand-green text-white font-bold text-xs hover:bg-brand-dark transition-colors">
-                                Xem thực đơn hôm nay
+                        <div class="space-y-2.5">
+                            <button type="button" @click="closeAndScrollToMenu"
+                                class="w-full py-3 px-4 rounded-xl bg-brand-green text-white font-bold text-xs sm:text-sm hover:bg-brand-dark transition-colors shadow-sm">
+                                🥛 Chọn món &amp; tạo tin nhắn
                             </button>
-                            <a :href="socialLinks.facebookUrl" target="_blank" rel="noopener noreferrer"
-                                class="py-2.5 px-4 rounded-xl bg-brand-bone text-brand-dark font-semibold text-xs hover:bg-gray-200 transition-colors">
-                                Facebook ↗
-                            </a>
+                            <div class="grid grid-cols-2 gap-2">
+                                <a :href="'https://zalo.me/' + (socialLinks.contactPhone || '0834983524')" target="_blank" rel="noopener noreferrer"
+                                    class="py-2.5 px-3 rounded-xl bg-brand-bone text-brand-dark font-semibold text-xs hover:bg-gray-200 transition-colors flex items-center justify-center gap-1">
+                                    <span>💬</span> Zalo ↗
+                                </a>
+                                <a :href="socialLinks.messengerUrl" target="_blank" rel="noopener noreferrer"
+                                    class="py-2.5 px-3 rounded-xl bg-brand-bone text-brand-dark font-semibold text-xs hover:bg-gray-200 transition-colors flex items-center justify-center gap-1">
+                                    <span>💙</span> Messenger ↗
+                                </a>
+                            </div>
                         </div>
                         <p class="text-[10px] text-gray-400 mt-2.5">
-                            {{ weeklyPopupPaused ? 'Đang tạm dừng để bạn đọc kỹ hơn' : 'Tự động đóng sau 3.5 giây' }}
+                            {{ weeklyPopupPaused ? 'Đang tạm dừng để bạn đọc kỹ hơn' : 'Tự động đóng sau 5 giây' }}
                         </p>
                     </div>
                 </div>
@@ -371,7 +377,7 @@
         </transition>
 
         <!-- Menu Sáng Mai -->
-        <section v-if="nextDeliveryDate" class="mb-14">
+        <section id="menu-sang-mai" v-if="nextDeliveryDate" class="mb-14">
             <div
                 class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-gray-200 pb-4">
                 <div>
@@ -633,7 +639,7 @@
             </div>
 
             <div class="max-w-2xl mx-auto bg-white/70 border border-gray-200/80 rounded-2xl p-4 text-left text-[11px] leading-relaxed text-gray-500 space-y-1.5">
-                <p><strong class="text-brand-dark">Thông tin liên hệ &amp; Tiếp nhận phản hồi:</strong> Hotline / Zalo <a :href="'tel:' + socialLinks.contactPhone" class="text-brand-green font-semibold hover:underline">{{ socialLinks.contactPhone }}</a> · <a :href="socialLinks.zaloUrl" target="_blank" rel="noopener" class="text-brand-green font-semibold hover:underline">Zalo OA</a> · <a :href="socialLinks.fbUrl" target="_blank" rel="noopener" class="text-brand-green font-semibold hover:underline">Facebook Page</a></p>
+                <p><strong class="text-brand-dark">Thông tin liên hệ &amp; Tiếp nhận phản hồi:</strong> Hotline / Zalo <a :href="'tel:' + socialLinks.contactPhone" class="text-brand-green font-semibold hover:underline">{{ socialLinks.contactPhone }}</a> · <a :href="'https://zalo.me/' + (socialLinks.contactPhone || '0834983524')" target="_blank" rel="noopener noreferrer" class="text-brand-green font-semibold hover:underline">Zalo OA</a> · <a :href="socialLinks.facebookUrl" target="_blank" rel="noopener noreferrer" class="text-brand-green font-semibold hover:underline">Facebook Page</a></p>
                 <p><strong class="text-brand-dark">Giá tham khảo &amp; Giao nhận:</strong> Giá niêm yết trên trang là giá tham khảo theo chai; giao hàng trực tiếp trong ngày theo lịch bếp khi khách hàng xác nhận qua Zalo hoặc Messenger.</p>
                 <p><strong class="text-brand-dark">Cam kết bảo mật:</strong> Website không thu thập, không lưu trữ thông tin cá nhân (Họ tên, SĐT, Địa chỉ) trên trình duyệt hay máy chủ web.</p>
                 <p class="text-[10.5px] text-gray-400 italic pt-0.5">Lưu ý: Website chỉ giới thiệu sản phẩm &amp; hỗ trợ soạn nội dung tin nhắn liên hệ qua Zalo/Messenger — không thực hiện đặt hàng, giao kết hợp đồng hay thanh toán trực tuyến trên trang.</p>
@@ -1902,13 +1908,13 @@
                     vcbQr: ''
                 });
 
-                // State cho Weekly Banner & Video Thư Giãn (Cập nhật động từ Sheet Dim_Config hoặc config.js)
+                // State cho Pop-up Hướng Dẫn Nhanh & Video Thư Giãn (Cập nhật động từ Sheet Dim_Config hoặc config.js)
                 const weeklyBanner = ref(cfg.WEEKLY_BANNER || {
                     enabled: true,
-                    badge: 'Tổng kết tuần 2',
-                    title: 'Tiếp tục gửi tới khách hàng lời Cảm Ơn Chân Thành💚',
-                    content: 'Menu được cập nhật mới liên tục và luôn nhận được những phản hồi tích cực của khách hàng, khen có góp ý cải thiện cũng có và luôn đi kèm những lời động viên chân thành!',
-                    footer: 'Sữa hạt vẫn luôn được nấu tươi mới mỗi ngày và sẽ tiếp tục được nghiên cứu để ra những sản phẩm mới tốt hơn.'
+                    badge: '✨ Bí kíp gọi sữa 3 giây',
+                    title: 'Đừng để ngón tay phải gõ nhiều, để Hení chiều từ A tới Á! 🥛😉',
+                    content: 'Sợ bạn sáng sớm bận rộn lại phải gõ tay từng tên món dài ngoằng, Hení đã bày sẵn thực đơn thơm lừng ngay bên dưới rồi đây! Bạn chỉ cần <b>chấm chọn món hợp gu</b>, web sẽ <b>soạn sẵn lời nhắn cái vèo trong 3 giây</b> — việc của bạn chỉ là <b>Dán nhẹ qua Zalo hoặc Messenger</b> để Bếp nghe tiếng "ting ting" là vào việc chăm chút liền tay ạ!',
+                    footer: 'Nhắn trực tiếp cùng Bếp để được canh chuẩn gu ngọt & giữ trọn độ tươi ngon nhất khi giao nhé! 💚'
                 });
 
                 // v2.8.0: Thông tin liên hệ, Facebook & Hover Tooltips
@@ -1917,7 +1923,7 @@
                     messengerUrl: (cfg.SOCIAL_LINKS && cfg.SOCIAL_LINKS.messengerUrl) || 'https://m.me/61595353216988',
                     facebookName: (cfg.SOCIAL_LINKS && cfg.SOCIAL_LINKS.facebookName) || 'Góc Bếp Nhà Hení',
                     contactPhone: (cfg.SOCIAL_LINKS && cfg.SOCIAL_LINKS.contactPhone) || '0834983524',
-                    popupDurationMs: (cfg.SOCIAL_LINKS && Number(cfg.SOCIAL_LINKS.popupDurationMs)) || 3500
+                    popupDurationMs: (cfg.SOCIAL_LINKS && Number(cfg.SOCIAL_LINKS.popupDurationMs)) || 5000
                 });
 
                 const activeTooltip = ref(null);
@@ -1939,12 +1945,12 @@
                     activeTooltip.value = (activeTooltip.value === name) ? null : name;
                 };
 
-                // v2.8.0: Weekly Banner Pop-up tự động đóng sau 3.5 giây
+                // v4.0.3: Pop-up Hướng Dẫn Nhanh tự động đóng sau 5 giây
                 const showWeeklyPopup = ref(false);
                 const weeklyPopupPaused = ref(false);
                 const weeklyPopupProgress = ref(100);
                 let weeklyPopupInterval = null;
-                let weeklyPopupRemainingMs = 3500;
+                let weeklyPopupRemainingMs = 5000;
 
                 const stopWeeklyPopupTimer = () => {
                     if (weeklyPopupInterval) {
@@ -1959,9 +1965,17 @@
                     weeklyPopupPaused.value = false;
                 };
 
+                const closeAndScrollToMenu = () => {
+                    closeWeeklyPopup();
+                    nextTick(() => {
+                        const el = document.getElementById('menu-sang-mai');
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                };
+
                 const startWeeklyPopupTimer = () => {
                     stopWeeklyPopupTimer();
-                    const totalMs = socialLinks.value.popupDurationMs || 3500;
+                    const totalMs = socialLinks.value.popupDurationMs || 5000;
                     weeklyPopupRemainingMs = totalMs;
                     weeklyPopupProgress.value = 100;
                     weeklyPopupInterval = setInterval(() => {
@@ -3658,7 +3672,7 @@
                     SWEETNESS_OPTIONS, getSweetnessMeta, getSelectedSweetness, setSelectedSweetness,
                     // V2.8.0 Unified Hero, Weekly Popup & Hover Tooltips:
                     socialLinks, activeTooltip, openTooltip, cancelCloseTooltip, scheduleCloseTooltip, toggleTooltip,
-                    showWeeklyPopup, weeklyPopupPaused, weeklyPopupProgress, closeWeeklyPopup,
+                    showWeeklyPopup, weeklyPopupPaused, weeklyPopupProgress, closeWeeklyPopup, closeAndScrollToMenu,
                     pauseWeeklyPopup, resumeWeeklyPopup, reopenWeeklyPopup,
                     // V3.0.0 ExtraOrder_Log:
                     extraOrderEnabled, showExtraTrayPanel, extraTray, extraIntakeSku, extraIntakeQty,

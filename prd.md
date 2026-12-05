@@ -1,6 +1,6 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD) — GÓC BẾP NHÀ HENÍ (`heni_webapp`)
 
-> **Phiên bản tài liệu:** v4.0.2  
+> **Phiên bản tài liệu:** v4.0.3  
 > **Cập nhật lần cuối:** 2026-12-05  
 > **Mô hình vận hành mục tiêu:** Doanh nghiệp 1 người (Solo-Founder / Micro D2C Healthy Kitchen)  
 > **Live Production URL:** [https://xjithemx.github.io/heni_webapp/](https://xjithemx.github.io/heni_webapp/)
@@ -293,9 +293,9 @@
    - **Parser 3 tầng (`parseChatOrderMessage`)**: Bắt chính xác `[sku_id]` (Tầng 1), fallback đối chiếu tên không dấu qua `matchMenuItemByFuzzyName` (Tầng 2, đã xử lý `Đ/đ` trong `removeAccents()`), tự tách đa ngày giao, độ ngọt (`normalizeSweetness`) và ghi đè từ cột C–E.
    - **Tự động hóa (`syncChatOrderLogs`, `onEditChatOrderLog`, `onOpen`)**: Thực thi dưới `LockService`, tính giá từ `Dim_Menu`, kiểm tra ngày nghỉ `Dim_Closures`, chống trùng đơn theo `Order_ID` và fingerprint trong ngày, ghi đồng bộ `Orders_Master` (Col J: `CHAT_ZALO` / `CHAT_MESSENGER`) + `Fact_Order_Items` + `Tracking`.
 
-### 9.3. Tuân Thủ Pháp Lý 2026 & Kiến Trúc BPMN 3 Vùng (`v4.0.2` — Legal-Safe Compliance)
+### 9.3. Tuân Thủ Pháp Lý 2026 & Kiến Trúc BPMN 3 Vùng (`v4.0.3` — Legal-Safe Compliance)
 * **Cơ sở pháp lý:** **Luật Thương mại điện tử số 122/2025/QH15** (hiệu lực 01/07/2026) và **Nghị định 248/2026/NĐ-CP**. Website chỉ giới thiệu sản phẩm và không có chức năng đặt hàng/giao kết hợp đồng trực tuyến trên nền tảng nên được **miễn thông báo với Bộ Công Thương / UBND cấp tỉnh**, đồng thời vẫn tuân thủ nghĩa vụ công khai minh bạch thông tin:
-  1. **Vùng 1 — Public Showcase & Local Helper (`index.html`)**: Không giỏ hàng, không thanh toán, không thu thập hay lưu trữ PII (họ tên, SĐT, địa chỉ giao hàng) trên trình duyệt/máy chủ web. Thanh nổi sử dụng nhãn `📝 Tạo mẫu tin liên hệ`; Modal soạn tin nhắn chỉ giữ lại duy nhất ô **Ghi chú cho Bếp** và thông báo chạy 100% cục bộ trên máy khách hàng; Sidebar sử dụng nhãn `Tra cứu lịch giao & bảng kê tham khảo` / `Tra cứu bảng kê`; Footer công khai thông tin hộ/bếp, khu vực phục vụ (TP.HCM & Bình Dương), Hotline/Zalo (`0834983524`), kênh tiếp nhận phản hồi, chính sách giá tham khảo/giao nhận và cam kết bảo mật.
+  1. **Vùng 1 — Public Showcase & Local Helper (`index.html`, `config.js`)**: Không giỏ hàng, không thanh toán, không thu thập hay lưu trữ PII (họ tên, SĐT, địa chỉ giao hàng) trên trình duyệt/máy chủ web. Pop-up đầu trang (`5 giây`) hiển thị thông điệp *"Bí kíp gọi sữa 3 giây"* (nội dung Tổng kết tuần 2 được lưu trữ riêng trên tab `Dim_Config` với prefix `archive_week2_*`) kèm nút `Chọn món & tạo tin nhắn`, `Zalo`, `Messenger`. Thanh nổi sử dụng nhãn `📝 Tạo mẫu tin liên hệ`; Modal soạn tin nhắn chỉ giữ lại duy nhất ô **Ghi chú cho Bếp**; Sidebar sử dụng nhãn `Tra cứu lịch giao & bảng kê tham khảo` / `Tra cứu bảng kê`; Footer công khai thông tin hộ/bếp, khu vực phục vụ, Hotline/Zalo (`0834983524`), kênh tiếp nhận phản hồi, chính sách giá tham khảo/giao nhận và cam kết bảo mật.
   2. **Vùng 2 — Direct Chat Negotiation (Zalo / Messenger)**: Toàn bộ quá trình tư vấn, chốt món, trao đổi tên/SĐT/địa chỉ giao nhận và giao kết giao dịch diễn ra trực tiếp ngoài website qua Zalo hoặc Messenger.
   3. **Vùng 3 — Internal Ops & Semi-Automation (`Chat_Order_Log` → `Orders_Master` → `?view=staff`)**: Chủ tiệm copy-paste nội dung tin nhắn đã chốt vào Google Sheets nội bộ để tự động tách món, tính tiền và điều phối Bếp/Shipper.
 

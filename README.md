@@ -31,6 +31,15 @@
 
 ## 🕒 3. LỊCH SỬ CẬP NHẬT & NÂNG CẤP CHI TIẾT (DETAILED CHANGELOG)
 
+### [v4.0.3] — 2026-12-05: Cập Nhật Pop-up "Bí Kíp Gọi Sữa 3 Giây" (5s) & Lưu Trữ Tuần 2 Lên Google Sheets
+- **Nguyên nhân:** Thay thế pop-up Tổng kết tuần 2 bằng thông điệp thân thiện, hóm hỉnh khuyến khích khách chủ động đặt sữa qua Zalo/Messenger (không để lộ bất kỳ thông tin nào về giỏ hàng hay thu thập dữ liệu cũ), đồng thời tăng thời gian đọc lên `5 giây` và bổ sung nút điều hướng trực tiếp.
+- **Giải pháp:**
+  - Lưu trữ toàn bộ nội dung Tổng kết tuần 2 lên tab `Dim_Config` của Google Sheets với prefix `archive_week2_*` (xóa hoàn toàn nội dung Tuần 2 khỏi [`config.js`](./config.js) và [`index.html`](./index.html)).
+  - Cập nhật `WEEKLY_BANNER` trong [`config.js`](./config.js) và fallback trong [`index.html`](./index.html) sang bản **2A** (*"Bí kíp gọi sữa 3 giây"*), tăng `popupDurationMs` lên `5000` (5 giây).
+  - Bổ sung bộ nút **`🥛 Chọn món & tạo tin nhắn`** (cuộn xuống `#menu-sang-mai`), **`💬 Zalo ↗`**, **`💙 Messenger ↗`** trong Pop-up và đổi nút mở lại trên Header thành `💌 Hướng dẫn`.
+  - Sửa liên kết Zalo OA và Facebook Page trong Footer [`index.html`](./index.html) dùng đúng thuộc tính `socialLinks`.
+- **Files thay đổi:** `config.js`, `index.html`, `prd.md`, `usage_guide.md`, `README.md`.
+
 ### [v4.0.2] — 2026-12-05: Loại Bỏ Hoàn Toàn Trường Nhập Họ Tên, SĐT & Địa Chỉ Trong Trợ Lý Soạn Tin Nhắn
 - **Nguyên nhân:** Đảm bảo website tuyệt đối không thu thập bất kỳ thông tin cá nhân (PII) nào của khách hàng ngay cả dưới dạng tùy chọn cục bộ.
 - **Giải pháp:**

@@ -22,15 +22,16 @@ window.HENI_CONFIG = {
   // 3. Thư mục chứa ảnh tĩnh trên GitHub CDN (mặc định: './images/')
   IMAGE_BASE_URL: './images/',
 
-  // 4. Nội dung Thông Báo Hàng Tuần (Weekly Pop-up tự động tắt sau 3.5s)
-  // (Nếu trên Google Sheet tab Dim_Config có khai báo weekly_title thì sẽ ưu tiên lấy từ Sheet,
+  // 4. Nội dung Pop-up Hướng Dẫn Nhanh (tự động tắt sau 5s)
+  // (Nội dung cũ đã được lưu trữ trên Google Sheets tab Dim_Config với prefix archive_week2_*.
+  //  Nếu trên Google Sheet tab Dim_Config có khai báo weekly_title thì sẽ ưu tiên lấy từ Sheet,
   //  nếu không có thì lấy mặc định tại đây. Đổi enabled: false nếu muốn ẩn thông báo)
   WEEKLY_BANNER: {
     enabled: true,
-    badge: 'Tổng kết tuần 2',
-    title: 'Tiếp tục gửi tới khách hàng lời Cảm Ơn Chân Thành💚',
-    content: 'Menu được cập nhật mới liên tục và luôn nhận được những phản hồi tích cực của khách hàng, khen có góp ý cải thiện cũng có và luôn đi kèm những lời động viên chân thành!',
-    footer: 'Sữa hạt vẫn luôn được nấu tươi mới mỗi ngày và sẽ tiếp tục được nghiên cứu để ra những sản phẩm mới tốt hơn.'
+    badge: '✨ Bí kíp gọi sữa 3 giây',
+    title: 'Đừng để ngón tay phải gõ nhiều, để Hení chiều từ A tới Á! 🥛😉',
+    content: 'Sợ bạn sáng sớm bận rộn lại phải gõ tay từng tên món dài ngoằng, Hení đã bày sẵn thực đơn thơm lừng ngay bên dưới rồi đây! Bạn chỉ cần <b>chấm chọn món hợp gu</b>, web sẽ <b>soạn sẵn lời nhắn cái vèo trong 3 giây</b> — việc của bạn chỉ là <b>Dán nhẹ qua Zalo hoặc Messenger</b> để Bếp nghe tiếng "ting ting" là vào việc chăm chút liền tay ạ!',
+    footer: 'Nhắn trực tiếp cùng Bếp để được canh chuẩn gu ngọt & giữ trọn độ tươi ngon nhất khi giao nhé! 💚'
   },
 
   // 4b. Thông tin Liên hệ, Mạng xã hội & Thời lượng Pop-up
@@ -39,7 +40,7 @@ window.HENI_CONFIG = {
     messengerUrl: 'https://m.me/61595353216988',
     facebookName: 'Góc Bếp Nhà Hení',
     contactPhone: '0834983524',
-    popupDurationMs: 3500
+    popupDurationMs: 5000
   },
 
   // 5. Thông tin Thanh toán mặc định (sẽ tự động cập nhật nếu tab payment_method trên Sheet thay đổi)
