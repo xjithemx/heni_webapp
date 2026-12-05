@@ -31,6 +31,14 @@
 
 ## 🕒 3. LỊCH SỬ CẬP NHẬT & NÂNG CẤP CHI TIẾT (DETAILED CHANGELOG)
 
+### [v4.0.1] — 2026-12-05: Hoàn Thiện Tuân Thủ Pháp Lý 2026 (Legal-Safe Showcase & Local-Only Message Helper)
+- **Nguyên nhân:** Đối chiếu với **Luật Thương mại điện tử số 122/2025/QH15** (hiệu lực 01/07/2026) và **Nghị định 248/2026/NĐ-CP**, website giới thiệu sản phẩm không có chức năng đặt hàng trực tuyến được miễn thông báo Bộ Công Thương / UBND tỉnh, nhưng vẫn cần công khai minh bạch thông tin liên hệ, chính sách tham khảo, kênh khiếu nại, cam kết bảo mật và tránh mọi ngôn từ/giao diện gây hiểu nhầm là form giao kết hợp đồng trực tuyến.
+- **Giải pháp:**
+  - Nâng cấp Footer trong [`index.html`](./index.html) (`pb-24` tránh bị thanh nổi che) với khối công khai minh bạch: tên hộ/bếp, khu vực phục vụ (TP.HCM & Bình Dương), Hotline/Zalo/Facebook tiếp nhận phản hồi, chính sách giá tham khảo & giao nhận, cam kết không lưu PII trên trình duyệt/máy chủ web, và tuyên bố miễn trừ đặt hàng trực tuyến.
+  - Đổi nhãn nút thanh nổi từ `📝 Soạn & Gửi tin` sang `📝 Tạo mẫu tin liên hệ` và bổ sung thông báo chạy 100% cục bộ trên máy người dùng trong Modal soạn tin nhắn.
+  - Làm mềm nhãn Sidebar (`Tra cứu lịch giao & bảng kê tham khảo` / `Tra cứu bảng kê`), giữ nguyên 100% chức năng tra cứu và giao diện `?view=staff`.
+- **Files thay đổi:** `index.html`, `prd.md`, `usage_guide.md`, `README.md`.
+
 ### [v4.0.0] — 2026-12-05: Chuyển Đổi Sang Trang Giới Thiệu + Trợ Lý Soạn Tin Nhắn Zalo/Messenger & Auto-Sync `Chat_Order_Log`
 * **Nguyên nhân & Mục tiêu**: Tuân thủ quy định pháp luật về website giới thiệu sản phẩm (**tuyệt đối không hiển thị giỏ hàng, icon/chữ giỏ hàng hay chức năng đặt hàng/thanh toán trực tuyến trên web**), đồng thời tối ưu tỷ lệ chốt đơn qua kênh chat Zalo/Messenger và giữ nguyên 100% hệ thống hậu cần tự động.
 * **Bảo toàn Code Cũ (Zero-Delete Archival — `[LEGACY_CART_V3]`) ([`index.html`](./index.html), [`code.gs`](./code.gs))**:

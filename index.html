@@ -625,9 +625,20 @@
             </transition>
         </section>
 
-        <!-- Footer Chân Trang -->
-        <footer class="mt-16 pt-8 border-t border-gray-200 text-center text-xs text-gray-400 space-y-2">
-            <p class="font-serif italic text-brand-dark/70">Góc Bếp Nhà Hení · Sữa hạt tươi đong đầy yêu thương</p>
+        <!-- Footer Chân Trang (v4.0.1: Công khai thông tin minh bạch, miễn thông báo Bộ Công Thương) -->
+        <footer class="mt-16 pt-8 pb-24 border-t border-gray-200 text-center text-xs text-gray-500 space-y-4">
+            <div class="space-y-1">
+                <p class="font-serif italic text-sm text-brand-dark/85">Góc Bếp Nhà Hení · Sữa hạt tươi đong đầy yêu thương</p>
+                <p class="text-[11px] text-gray-400">Bếp thủ công nấu mới mỗi ngày · Khu vực phục vụ: TP.HCM &amp; Bình Dương</p>
+            </div>
+
+            <div class="max-w-2xl mx-auto bg-white/70 border border-gray-200/80 rounded-2xl p-4 text-left text-[11px] leading-relaxed text-gray-500 space-y-1.5">
+                <p><strong class="text-brand-dark">Thông tin liên hệ &amp; Tiếp nhận phản hồi:</strong> Hotline / Zalo <a :href="'tel:' + socialLinks.contactPhone" class="text-brand-green font-semibold hover:underline">{{ socialLinks.contactPhone }}</a> · <a :href="socialLinks.zaloUrl" target="_blank" rel="noopener" class="text-brand-green font-semibold hover:underline">Zalo OA</a> · <a :href="socialLinks.fbUrl" target="_blank" rel="noopener" class="text-brand-green font-semibold hover:underline">Facebook Page</a></p>
+                <p><strong class="text-brand-dark">Giá tham khảo &amp; Giao nhận:</strong> Giá niêm yết trên trang là giá tham khảo theo chai; giao hàng trực tiếp trong ngày theo lịch bếp khi khách hàng xác nhận qua Zalo hoặc Messenger.</p>
+                <p><strong class="text-brand-dark">Cam kết bảo mật:</strong> Website không thu thập, không lưu trữ thông tin cá nhân (Họ tên, SĐT, Địa chỉ) trên trình duyệt hay máy chủ web.</p>
+                <p class="text-[10.5px] text-gray-400 italic pt-0.5">Lưu ý: Website chỉ giới thiệu sản phẩm &amp; hỗ trợ soạn nội dung tin nhắn liên hệ qua Zalo/Messenger — không thực hiện đặt hàng, giao kết hợp đồng hay thanh toán trực tuyến trên trang.</p>
+            </div>
+
             <p>
                 <button @click="openStaffView" class="inline-flex items-center gap-1.5 text-gray-400 hover:text-brand-green underline transition-colors py-1">
                     <span>🛵</span> Bàn Giao Hàng Cho Shipper & Bếp
@@ -1320,12 +1331,11 @@
                 </div>
 
                 <div class="p-6">
-                    <h3 class="font-bold text-brand-dark mb-3 text-sm uppercase tracking-widest">Hóa đơn chốt tuần</h3>
+                    <h3 class="font-bold text-brand-dark mb-3 text-sm uppercase tracking-widest">Tra cứu lịch giao &amp; bảng kê tham khảo</h3>
                     <input v-model="searchQuery" @keyup.enter="searchOrder" type="text" placeholder="Nhập tên (4+ ký tự), SĐT (6+ số) hoặc mã đơn (HN-123456)"
                         class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-1 focus:ring-brand-green focus:outline-none mb-3">
                     <button @click="searchOrder"
-                        class="w-full py-3 bg-brand-green text-white rounded-xl text-sm font-bold shadow-sm mb-6 active:scale-95 transition-transform">Tra
-                        cứu đơn</button>
+                        class="w-full py-3 bg-brand-green text-white rounded-xl text-sm font-bold shadow-sm mb-6 active:scale-95 transition-transform">Tra cứu bảng kê</button>
 
                     <div v-if="searchStatus" class="mb-6">
                         <p v-if="searchStatus.error" class="text-sm text-red-500 bg-white rounded-xl p-4 shadow-sm">{{ searchStatus.message }}</p>
@@ -1617,7 +1627,7 @@
                     </div>
                     <button type="button" @click="openMessageComposer"
                         class="shrink-0 bg-white text-brand-dark px-4 sm:px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm hover:bg-brand-bone transition-transform active:scale-95 shadow-sm whitespace-nowrap">
-                        {{ totalDraftBottles > 0 ? '📝 Soạn & Gửi tin' : '💬 Nhắn tin Shop' }}
+                        {{ totalDraftBottles > 0 ? '📝 Tạo mẫu tin liên hệ' : '💬 Nhắn tin Shop' }}
                     </button>
                 </div>
             </div>
@@ -1696,6 +1706,9 @@
                             <!-- 2. Chọn nhanh khu vực & ghi chú tùy chọn (Không bắt buộc) -->
                             <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm space-y-3">
                                 <h3 class="text-xs font-bold uppercase tracking-widest text-gray-500">2. Khu vực &amp; Ghi chú (Không bắt buộc)</h3>
+                                <p class="text-[11px] leading-relaxed text-brand-green bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-3 py-2">
+                                    🔒 Công cụ tạo nháp tin nhắn chạy 100% trên máy của bạn — Website không thu thập, không lưu trữ và không gửi thông tin đặt hàng về máy chủ.
+                                </p>
                                 <div class="flex flex-wrap gap-1.5">
                                     <button v-for="chip in AREA_CHIPS" :key="chip.id" type="button"
                                         @click="selectAreaChip(chip.value)"
