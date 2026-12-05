@@ -1703,12 +1703,13 @@
                                 <p v-else class="text-xs text-amber-700 italic">Ngày mai quán tạm nghỉ, bạn có thể đóng hộp này để chọn ngày khác trong tuần hoặc nhắn trực tiếp cho Shop nhé.</p>
                             </div>
 
-                            <!-- 2. Chọn nhanh khu vực & ghi chú tùy chọn (Không bắt buộc) -->
+                            <!-- 2. Ghi chú cho Bếp (Không thu thập họ tên, SĐT, địa chỉ trên web) -->
                             <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm space-y-3">
-                                <h3 class="text-xs font-bold uppercase tracking-widest text-gray-500">2. Khu vực &amp; Ghi chú (Không bắt buộc)</h3>
+                                <h3 class="text-xs font-bold uppercase tracking-widest text-gray-500">2. Ghi chú cho Bếp (Không bắt buộc)</h3>
                                 <p class="text-[11px] leading-relaxed text-brand-green bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-3 py-2">
-                                    🔒 Công cụ tạo nháp tin nhắn chạy 100% trên máy của bạn — Website không thu thập, không lưu trữ và không gửi thông tin đặt hàng về máy chủ.
+                                    🔒 Công cụ tạo nháp tin nhắn chạy 100% trên máy của bạn — Website không thu thập họ tên, SĐT, địa chỉ giao hàng và không gửi dữ liệu về máy chủ.
                                 </p>
+                                <!-- [ARCHIVED_PII_INPUTS_V4_0_2] Đã ẩn các ô chọn khu vực, tên, SĐT, địa chỉ để chỉ giữ lại ghi chú cho bếp
                                 <div class="flex flex-wrap gap-1.5">
                                     <button v-for="chip in AREA_CHIPS" :key="chip.id" type="button"
                                         @click="selectAreaChip(chip.value)"
@@ -1725,7 +1726,8 @@
                                 </div>
                                 <input v-model="composerMeta.address" type="text" placeholder="📍 Tòa nhà / Tầng / Địa chỉ giao (VD: Lầu 7 Sonatus...)"
                                     class="w-full bg-brand-bone/50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-brand-green">
-                                <input v-model="composerMeta.note" type="text" placeholder="📝 Ghi chú cho Bếp (VD: Giao trước 9h sáng...)"
+                                -->
+                                <input v-model="composerMeta.note" type="text" placeholder="📝 Ghi chú cho Bếp (VD: Giao trước 9h sáng, ít đá...)"
                                     class="w-full bg-brand-bone/50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-brand-green">
                             </div>
                         </div>
@@ -2111,7 +2113,7 @@
                 // v4.0.0: Trạng thái Trợ lý Soạn Tin Nhắn Gửi Shop (KHÔNG lưu localStorage PII)
                 const draftItems = ref([]);
                 const showMessageComposer = ref(false);
-                const composerMeta = ref({ areaChip: '', name: '', phone: '', address: '', note: '' });
+                const composerMeta = ref({ note: '' }); // v4.0.2: chỉ giữ ghi chú cho bếp, không thu thập areaChip/name/phone/address
                 const AREA_CHIPS = [
                     { id: 'sonatus', label: '🏢 Sonatus (Freeship)', value: 'Tòa nhà Sonatus' },
                     { id: 'stc', label: '🏢 Saigon Trade Center (Freeship)', value: 'Saigon Trade Center' },
@@ -2575,18 +2577,12 @@
 
                 const generatedChatMessage = computed(() => {
                     const m = composerMeta.value || {};
-                    const addrCombined = [m.areaChip, (m.address || '').trim()].filter(Boolean).join(' - ');
-                    const nameStr = (m.name || '').trim();
-                    const phoneStr = (m.phone || '').trim();
                     const noteStr = (m.note || '').trim();
 
                     if (totalDraftBottles.value === 0) {
                         const greetLines = [
                             '🌿 Chào Góc Bếp Nhà Hení, mình muốn nhờ shop tư vấn sữa hạt hôm nay ạ!',
-                            addrCombined ? `📍 Khu vực: ${addrCombined}` : null,
-                            nameStr ? `👤 Tên: ${nameStr}` : null,
-                            phoneStr ? `📞 SĐT: ${phoneStr}` : null,
-                            noteStr ? `📝 Ghi chú: ${noteStr}` : null
+                            noteStr ? `📝 Ghi chú cho Bếp: ${noteStr}` : null
                         ].filter(Boolean);
                         return greetLines.join('\n');
                     }
@@ -2605,10 +2601,9 @@
                     });
                     lines.push('------------------------------');
                     lines.push(`🥛 Số lượng: ${totalDraftBottles.value} chai | Tạm tính tham khảo: ${Number(totalDraftEstimatedPrice.value || 0).toLocaleString('vi-VN')}đ`);
-                    lines.push(`👤 Khách: ${nameStr || '(Điền hoặc để trống)'}`);
-                    lines.push(`📞 SĐT: ${phoneStr || '(Điền hoặc để trống)'}`);
-                    lines.push(`📍 Giao tại: ${addrCombined || '(Điền hoặc để trống)'}`);
-                    lines.push(`📝 Ghi chú: ${noteStr || '(Không có)'}`);
+                    if (noteStr) {
+                        lines.push(`📝 Ghi chú cho Bếp: ${noteStr}`);
+                    }
                     return lines.join('\n');
                 });
 

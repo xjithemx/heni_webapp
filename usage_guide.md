@@ -313,8 +313,8 @@ Từ phiên bản `v4.0.0`, website không có giỏ hàng mà giúp khách so�
 * **`ERROR`**: Đọc lý do ở cột I (`Sync_Note`) — ví dụ *Thiếu tên/địa chỉ khách*, *Ngày quán tạm nghỉ*, hoặc *Tên món bị gõ sai* $\rightarrow$ sửa lại ô đó là hệ thống tự đồng bộ lại ngay.
 * **`DUPLICATE`**: Hệ thống cảnh báo bạn vừa dán trùng 1 tin nhắn giống hệt đã đồng bộ trong ngày hôm nay (chống tạo đơn đúp). Nếu thực sự là 2 đơn khác nhau của cùng 1 khách, gõ chữ **`FORCE`** vào cột F (`Sync_Status`).
 
-### Lưu ý vận hành an toàn pháp lý (v4.0.1 — Miễn thông báo Bộ Công Thương):
-* **Website chỉ là Bảng giới thiệu & Trợ lý soạn tin nhắn**: Tuyệt đối không bật lại giỏ hàng hay nút thanh toán trực tuyến trên trang công khai. Mọi giao dịch chốt đơn đều diễn ra qua **Zalo / Messenger**.
+### Lưu ý vận hành an toàn pháp lý (v4.0.2 — Miễn thông báo Bộ Công Thương):
+* **Website chỉ là Bảng giới thiệu & Trợ lý soạn tin nhắn**: Tuyệt đối không bật lại giỏ hàng hay nút thanh toán trực tuyến trên trang công khai. Modal soạn tin nhắn chỉ giữ lại **Ghi chú cho Bếp** (không có ô nhập họ tên, SĐT hay địa chỉ giao hàng). Mọi thông tin liên hệ & giao nhận đều được trao đổi trực tiếp qua **Zalo / Messenger**.
 * **Thông tin công khai ở chân trang (Footer)**: Luôn giữ đúng Hotline/Zalo (`0834983524`), khu vực phục vụ (TP.HCM & Bình Dương), kênh tiếp nhận phản hồi và cam kết không lưu dữ liệu cá nhân trên trình duyệt khách hàng.
 * **Không nhập/hiển thị thông tin cá nhân trên web**: Mọi dữ liệu khách hàng chỉ được chủ tiệm dán vào tab `Chat_Order_Log` trong Google Sheets nội bộ sau khi khách đã nhắn tin qua Zalo/Messenger.
 

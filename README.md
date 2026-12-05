@@ -31,6 +31,13 @@
 
 ## 🕒 3. LỊCH SỬ CẬP NHẬT & NÂNG CẤP CHI TIẾT (DETAILED CHANGELOG)
 
+### [v4.0.2] — 2026-12-05: Loại Bỏ Hoàn Toàn Trường Nhập Họ Tên, SĐT & Địa Chỉ Trong Trợ Lý Soạn Tin Nhắn
+- **Nguyên nhân:** Đảm bảo website tuyệt đối không thu thập bất kỳ thông tin cá nhân (PII) nào của khách hàng ngay cả dưới dạng tùy chọn cục bộ.
+- **Giải pháp:**
+  - Ẩn toàn bộ nút chọn khu vực (`AREA_CHIPS`) và các ô nhập `Họ tên`, `SĐT`, `Địa chỉ giao hàng` trong Modal soạn tin nhắn tại [`index.html`](./index.html), chỉ giữ lại duy nhất ô **`Ghi chú cho Bếp`**.
+  - Cập nhật `generatedChatMessage` để mẫu tin nhắn chỉ chứa danh sách món tham khảo, tổng số chai/giá tạm tính tham khảo và ghi chú cho bếp (nếu có); thông tin liên hệ & giao nhận được khách hàng trao đổi trực tiếp trong Zalo/Messenger.
+- **Files thay đổi:** `index.html`, `prd.md`, `usage_guide.md`, `README.md`.
+
 ### [v4.0.1] — 2026-12-05: Hoàn Thiện Tuân Thủ Pháp Lý 2026 (Legal-Safe Showcase & Local-Only Message Helper)
 - **Nguyên nhân:** Đối chiếu với **Luật Thương mại điện tử số 122/2025/QH15** (hiệu lực 01/07/2026) và **Nghị định 248/2026/NĐ-CP**, website giới thiệu sản phẩm không có chức năng đặt hàng trực tuyến được miễn thông báo Bộ Công Thương / UBND tỉnh, nhưng vẫn cần công khai minh bạch thông tin liên hệ, chính sách tham khảo, kênh khiếu nại, cam kết bảo mật và tránh mọi ngôn từ/giao diện gây hiểu nhầm là form giao kết hợp đồng trực tuyến.
 - **Giải pháp:**
